@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
+import { PAPER } from '../src/links.ts'
 import { LANGUAGES, pathOf, TEXTS } from '../src/texts/index.ts'
 import { APP_WITHOUT_GITHUB } from './settings.ts'
 
@@ -115,7 +116,7 @@ test('the first screen is black by night and white by day, and fades out while t
   await expect(crown).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)')
   await expect(page.locator('#projects li').first()).toHaveCSS('opacity', '1')
   // Somebody who comes back with the keyboard sees where they are
-  await page.getByRole('link', { name: 'CV', exact: true }).focus()
+  await page.getByRole('link', { name: TEXTS.en.seeCv }).focus()
   await expect(name).toHaveCSS('opacity', '1')
 })
 
@@ -170,4 +171,22 @@ test.describe('without JavaScript', () => {
     for (const job of TEXTS.en.jobs) await expect(page.getByText(job.summary)).toBeVisible()
     await expect(page.getByText('About first')).toBeVisible()
   })
+})
+
+test('the links at the top stay while the page moves, on both pages', async ({ page }) => {
+  for (const address of ['/', '/cv']) {
+    await page.goto(address)
+    await page.evaluate(() => scrollTo({ top: 1500, behavior: 'instant' }))
+    await expect(page.getByRole('link', { name: 'CV', exact: true })).toBeInViewport()
+    await expect(page.getByRole('link', { name: 'ES', exact: true })).toBeInViewport()
+    expect((await page.locator('.nav').boundingBox())!.y).toBe(0)
+  }
+})
+
+test('every study has its logo, and the last branch links to the paper', async ({ page }) => {
+  await page.goto('/')
+  const logos = page.locator('#roots img')
+  await expect(logos).toHaveCount(TEXTS.en.studies.length)
+  for (const logo of await logos.all()) expect(await logo.evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalWidth))).toBe(144)
+  await expect(page.locator('#experience li').last().getByRole('link')).toHaveAttribute('href', PAPER)
 })

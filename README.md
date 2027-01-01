@@ -36,4 +36,4 @@ It works without any configuration, except the list of projects and the contact 
 
 ## License
 
-The code has the MIT license. My photo, texts and drawings are not included: see [LICENSE](LICENSE).
+The code has the MIT license. My photo, texts and drawings are not included: see [LICENSE](LICENSE). The logos in `public/logos` belong to their universities.

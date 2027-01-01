@@ -3,9 +3,10 @@ import { createFileRoute } from '@tanstack/react-router'
 import { type CSSProperties, useEffect, useRef } from 'react'
 import { ContactForm } from '../../contact-form.tsx'
 import { headOf } from '../../head.ts'
-import { EMAIL, GITHUB } from '../../links.ts'
+import { EMAIL, GITHUB, PAPER, STUDY_LOGOS } from '../../links.ts'
 import { Nav } from '../../nav.tsx'
 import { getProjects } from '../../server/projects.ts'
+import { PAPER_JOB } from '../../skills.ts'
 import { Social } from '../../social.tsx'
 import { pathOf } from '../../texts/index.ts'
 import { growTree } from '../../tree/growth.ts'
@@ -27,9 +28,9 @@ function Home() {
       <svg id="land" aria-hidden="true" />
       <svg id="wood" aria-hidden="true" />
       <main>
+        <Nav lang={lang} page="" />
         {/* The first screen. It stays in place and fades out while the tree comes up (growth.ts). */}
         <div className="intro">
-          <Nav lang={lang} page="" />
           <section className="hero">
             <div>
               <h1>Arnau Pérez</h1>
@@ -40,6 +41,7 @@ function Home() {
                   {texts.write}
                 </a>
                 <a href={pathOf(lang, '/cv')}>{texts.seeCv}</a>
+                <Social />
               </div>
             </div>
             <img className="face" src="/photo.png" alt={texts.photo} width={288} height={288} />
@@ -93,6 +95,11 @@ function Home() {
                 <p>
                   <strong>{job.company}.</strong> {job.summary}
                 </p>
+                {i === PAPER_JOB && (
+                  <p>
+                    <a href={PAPER}>{texts.paper}</a>
+                  </p>
+                )}
               </li>
             ))}
           </ol>
@@ -102,12 +109,16 @@ function Home() {
           <section id="roots">
             <h2>{texts.roots}</h2>
             <ul>
-              {texts.studies.map((study) => (
+              {texts.studies.map((study, i) => (
                 <li key={study.name}>
-                  <h3>{study.name}</h3>
-                  <p>
-                    {study.place}, {study.when}
-                  </p>
+                  {/* No alt: the name of the place is beside it */}
+                  <img src={STUDY_LOGOS[i]} alt="" width={48} height={48} />
+                  <div>
+                    <h3>{study.name}</h3>
+                    <p>
+                      {study.place}, {study.when}
+                    </p>
+                  </div>
                 </li>
               ))}
             </ul>

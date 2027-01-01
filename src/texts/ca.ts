@@ -71,6 +71,7 @@ export const ca: Texts = {
       ],
     },
   ],
+  paper: "Llegir l'article a arXiv",
 
   roots: 'Arrels',
   studies: [

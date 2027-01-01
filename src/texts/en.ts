@@ -73,6 +73,7 @@ export const en = {
       ],
     },
   ],
+  paper: 'Read the paper on arXiv',
 
   roots: 'Roots',
   studies: [

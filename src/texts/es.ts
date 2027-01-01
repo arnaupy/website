@@ -71,6 +71,7 @@ export const es: Texts = {
       ],
     },
   ],
+  paper: 'Leer el artículo en arXiv',
 
   roots: 'Raíces',
   studies: [
