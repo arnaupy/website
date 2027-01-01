@@ -39,10 +39,10 @@ for (const lang of LANGUAGES) {
     const touching = await page.evaluate(() => {
       const box = (selector: string) => [...document.querySelectorAll(selector)].map((e) => ({ name: e.textContent, ...e.getBoundingClientRect().toJSON() }) as DOMRect & { name: string })
       const leaves = box('.puff, .leaf')
-      // The mountains are the first drawing after the stars, and their highest point is enough
-      const mountains = box('#land > path')[0]!
+      // A text can be on the pale mountains, but not on the darker hills and pines in front of them
+      const hills = Math.min(...box('#land > path[fill="var(--land2)"]').map((hill) => hill.top))
       return box('#projects h2, #projects li > *, #experience h2, #experience li > *')
-        .filter((t) => t.bottom > mountains.top || leaves.some((l) => t.left < l.right && t.right > l.left && t.top < l.bottom && t.bottom > l.top))
+        .filter((t) => t.bottom > hills || leaves.some((l) => t.left < l.right && t.right > l.left && t.top < l.bottom && t.bottom > l.top))
         .map((t) => t.name)
     })
     expect(touching).toEqual([])

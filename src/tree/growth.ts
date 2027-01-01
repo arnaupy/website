@@ -118,7 +118,7 @@ export function growTree(page: HTMLElement) {
       parts.push({ y: Math.max(afterIntro, start), time: -1, animations: [...prepareAll(drawings[i]!), prepare(project, RISE, 550, phone ? 300 : 900)] })
     })
     parts.push({
-      y: ground + 20,
+      y: ground - 90, // where the first root leaves the trunk
       time: -1,
       animations: [
         prepare(find('#root-wood'), [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }], 1500, 0),
