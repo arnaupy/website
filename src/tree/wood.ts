@@ -72,14 +72,14 @@ const lantern = (x: number, y: number) =>
   `<g class="glow"><circle cx="${n(x)}" cy="${n(y + 22)}" r="30" fill="#f5c760" opacity=".12"/><circle cx="${n(x)}" cy="${n(y + 22)}" r="17" fill="#f5c760" opacity=".2"/><path d="M${n(x - 5)},${n(y + 16)}h10l-1.5,13h-7Z" fill="#ffdf8a"/></g>`
 
 /** The way of a root or a branch from a to b. It bends, and wanders a little. `at` says where it is, from 0 (the beginning) to 1. */
-function way(a: Point, b: Point, bend: [Point, Point], random: Random) {
+function way(a: Point, b: Point, bend: [Point, Point], random: Random, wild = 0.018) {
   const wave = random() * 6
   const size = Math.hypot(b[0] - a[0], b[1] - a[1])
   const at = (t: number): Point => {
     const u = 1 - t
     const curve = (i: 0 | 1) => u ** 3 * a[i] + 3 * u * u * t * bend[0][i] + 3 * u * t * t * bend[1][i] + t ** 3 * b[i]
     // It wanders in the middle, and not at the ends
-    const wander = Math.sin(t * 11 + wave) * Math.sin(t * Math.PI) ** 2 * size * 0.018
+    const wander = Math.sin(t * 11 + wave) * Math.sin(t * Math.PI) ** 2 * size * wild
     return [curve(0) + wander, curve(1) + wander]
   }
   return { at, size }
@@ -88,8 +88,8 @@ function way(a: Point, b: Point, bend: [Point, Point], random: Random) {
 /** How thick a piece of wood is along its way, as half of its width. `flare` makes the beginning wider, where a branch joins the trunk. */
 const thickness = (thick: number, t: number, flare = 0) => thick * (1 - t) ** 0.8 * (1 + flare * Math.exp(-t * 14)) + 0.6
 
-/** Draws a root or a branch that gets thinner along its way, with some thin ones that grow out of it. */
-function timber({ at, size }: ReturnType<typeof way>, thick: number, color: string, random: Random, shoots = 0, flare = 0): string {
+/** Draws a root or a branch that gets thinner along its way, with some thin ones that grow out of it: down from a root, and up from a branch. */
+function timber({ at, size }: ReturnType<typeof way>, thick: number, color: string, random: Random, shoots = 0, flare = 0, down = 1): string {
   const left: string[] = []
   const right: string[] = []
   let svg = ''
@@ -111,8 +111,8 @@ function timber({ at, size }: ReturnType<typeof way>, thick: number, color: stri
     const side = k % 2 ? 1 : -1
     const angle = Math.atan2(ahead[1] - from[1], ahead[0] - from[0]) + side * (0.45 + random() * 0.35)
     const long = size * (0.16 + random() * 0.14)
-    const end: Point = [from[0] + Math.cos(angle) * long, from[1] + Math.abs(Math.sin(angle)) * long]
-    const half: Point = [from[0] + Math.cos(angle - side * 0.3) * long * 0.5, from[1] + Math.abs(Math.sin(angle - side * 0.3)) * long * 0.5]
+    const end: Point = [from[0] + Math.cos(angle) * long, from[1] + down * Math.abs(Math.sin(angle)) * long]
+    const half: Point = [from[0] + Math.cos(angle - side * 0.3) * long * 0.5, from[1] + down * Math.abs(Math.sin(angle - side * 0.3)) * long * 0.5]
     svg += timber(way(from, end, [half, half], random), thick * (1 - t) ** 0.8 * 0.6, color, random)
   }
   return `${svg}<path fill="var(--${color})" d="M${left.join(' ')} ${right.join(' ')}Z"/>`
@@ -181,6 +181,16 @@ function drawShoots(middle: number, top: number, projects: Point[], phone: boole
     .join('')
 }
 
+// The branches. Each one has its own shape: where its end is, and the boughs that come out of it, each with its leaves.
+// `part` is how far from the trunk, where 1 is the whole length, and `up` the pixels above the height of the branch.
+type Bough = [from: number, part: number, up: number, leaves: number]
+const BRANCHES: { end: [part: number, up: number, leaves: number]; boughs: Bough[] }[] = [
+  { end: [1.02, 16, 27], boughs: [[0.24, 0.4, 42, 25], [0.44, 0.64, 62, 35], [0.62, 0.86, 48, 30], [0.56, 0.72, 14, 23]] },
+  { end: [0.93, 46, 29], boughs: [[0.3, 0.35, 24, 19], [0.36, 0.5, 60, 27], [0.55, 0.74, 76, 36], [0.66, 1.05, 14, 24]] },
+  { end: [1.06, 4, 23], boughs: [[0.2, 0.34, 54, 28], [0.4, 0.53, 26, 24], [0.5, 0.72, 50, 35], [0.72, 0.93, 32, 27]] },
+  { end: [0.98, 30, 28], boughs: [[0.32, 0.5, 70, 33], [0.3, 0.42, 20, 21], [0.52, 0.75, 46, 31], [0.6, 0.87, 72, 24]] },
+]
+
 export function drawWood({ width, content, top, ground, branches, projects, studies, phone }: Place) {
   const random = randomFrom(5)
   const middle = phone ? 36 : width / 2
@@ -230,24 +240,35 @@ export function drawWood({ width, content, top, ground, branches, projects, stud
     .map((y, i) => {
       // On a computer the branches go to the left and to the right in turns
       const side = phone || i % 2 ? 1 : -1
+      const { end, boughs } = BRANCHES[i % BRANCHES.length]!
       const reach = phone ? width * 0.62 : content * 0.34
+      const [lift, size] = phone ? [0.55, 0.7] : [1, 1] // on a phone there is a text just above
       const x = trunkX(y + 40)
       const along = (part: number) => x + side * reach * part
-      const thick = trunkWidth(y + 40) * 0.42 + 2.5
-      // The branch leaves the trunk upwards, bends and goes on almost flat
-      const branch = way([x, y + 42], [along(1), y - 12], [[along(0.22), y + 16], [along(0.6), y + 22]], random)
-      // Its light side is above
-      const light = { ...branch, at: (t: number): Point => [branch.at(t)[0], branch.at(t)[1] - thickness(thick, t, 0.9) * 0.42] }
-
-      const size = phone ? 0.72 : 1
-      const clumps = [[1.02, 12, 27], [0.46, 8, 22], [0.84, 30, 31], [0.63, 30, 30], [0.74, 8, 26]] as const
-      // A twig goes from the branch into every clump
-      const twigs = clumps.map(([part, up]) => {
-        const from = branch.at(Math.max(0.12, part - 0.26))
-        const to: Point = [along(part), y - up + 4]
-        return timber(way(from, to, [[from[0] + (to[0] - from[0]) * 0.5, from[1] - 3], [to[0] - side * 8, to[1] + 12]], random), thick * 0.34, 'bark0', random)
+      const thick = trunkWidth(y + 40) * 0.46 + 2.5
+      // The branch leaves the trunk upwards, bends under its weight, and its end looks for the light
+      const branch = way([x, y + 44], [along(end[0]), y - end[1] * lift + 4], [[along(0.2), y + 8], [along(0.58), y + 30 - end[1] * lift * 0.5]], random, 0.026)
+      /** A thin piece that follows a branch from one place to another, `off` its middle: for the light and the bark. */
+      const beside = (wood: ReturnType<typeof way>, of: number, flare: number, off: number, from = 0, to = 1) => ({
+        ...wood,
+        at: (t: number): Point => {
+          const place = from + (to - from) * t
+          const [px, py] = wood.at(place)
+          return [px, py + thickness(of, place, flare) * off]
+        },
       })
-      const limb = `<g class="limb" style="transform-origin:${n(x)}px ${n(y + 42)}px">${twigs.join('')}${timber(branch, thick, 'bark0', random, 0, 0.9)}${timber(light, thick * 0.4, 'bark1', random, 0, 0.6)}</g>`
+      // The boughs leave in the direction of the branch and then turn up, and carry the leaves
+      const arms = boughs.map(([from, part, up]) => {
+        const start = branch.at(from)
+        const to: Point = [along(part), y - up * lift + 6]
+        const half = (to[0] - start[0]) * 0.55
+        const of = thickness(thick, from) * 0.62
+        const bough = way(start, to, [[start[0] + half, start[1] - 2], [to[0] - half * 0.3, to[1] + (start[1] - to[1]) * 0.45]], random, 0.03)
+        return timber(bough, of, 'bark0', random, 2, 0, -1) + timber(beside(bough, of, 0, -0.4), of * 0.34, 'bark1', random)
+      })
+      const marks = [[0.05, 0.3, 0.25], [0.2, 0.5, -0.1], [0.42, 0.7, 0.3]] as const
+      const grain = marks.map(([from, to, off]) => timber(beside(branch, thick, 0.9, off, from, to), 0.9, 'bark2', random))
+      const limb = `<g class="limb" style="transform-origin:${n(x)}px ${n(y + 44)}px">${arms.join('')}${timber(branch, thick, 'bark0', random, 0, 0.9)}${timber(beside(branch, thick, 0.9, -0.42), thick * 0.42, 'bark1', random, 0, 0.6)}${grain.join('')}</g>`
 
       let leaves = ''
       for (let k = 0; k < 9; k++) {
@@ -255,7 +276,7 @@ export function drawWood({ width, content, top, ground, branches, projects, stud
         const angle = (side > 0 ? 0 : 180) + (k % 2 ? -1 : 1) * (48 + random() * 22)
         leaves += leaf(...branch.at(part), angle, 10 + random() * 5, 1 + (k % 2), 0.55 + part * 0.45)
       }
-      for (const [part, up, r] of clumps) leaves += clump(along(part), y - up, r * size, random, x, 0.55, 0.75 / reach)
+      for (const [part, up, r] of [end, ...boughs.map(([, ...leaves]) => leaves)]) leaves += clump(along(part), y - up * lift, r * size, random, x, 0.55, 0.75 / reach)
       const hook = branch.at(0.24)
 
       const falling = leaf(Math.min(width - 14, Math.max(4, along(1.12))), y + 6, 30, 11, 2, 0, 'fall')

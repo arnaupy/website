@@ -1,41 +1,55 @@
-// The landscape behind the tree: sky, stars, two rows of mountains, hills with pines and a cabin.
+// The landscape behind the tree: sky, stars, mountains, rocky hills with pines and a cabin.
+// Two big mountains, one at each side, leave a valley in the middle for the tree. Every outline is drawn by hand
+// (the numbers below) and then broken like rock, so no mountain is a copy of another.
 import { n, type Point, type Random, randomFrom } from './shapes.ts'
 
 type Layer = {
-  y: number // height of the line on the page
-  size: number // how tall its mountains or waves are
   color: number // 0 is the farthest and lightest, 5 the nearest and darkest
-  sharp?: boolean // mountains instead of soft hills
+  line: Point[] // x goes from 0 to 1 over the landscape, and the height from 0, the ground, to 1, the highest mountain
+  rough: number // how broken the line is
+  ridges?: Point[][] // from a peak down: the side to the right of it is in the shade
   mist?: number
-  pines?: { height: number; every: number; gap?: [from: number, to: number] } // no pines in the gap, as part of the width
-  cabin?: number // where, as part of the width
+  pines?: { height: number; every: number; gap?: [from: number, to: number] } // no pines in the gap, as part of the page
+  cabin?: number // where, as part of the page
 }
 
-/** The line of a hill or a row of mountains, as points from left to right. */
-function ridge(width: number, { y, size, sharp }: Layer, random: Random): Point[] {
-  let points: Point[] = []
-  if (!sharp) {
-    const a = random() * 6
-    const b = random() * 6
-    for (let x = -20; x <= width + 20; x += 10) points.push([x, y + Math.sin(x / 170 + a) * size * 0.6 + Math.sin(x / 67 + b) * size * 0.25])
-    return points
+const layers = (phone: boolean): Layer[] => [
+  // Far away, at the end of the valley
+  { color: 0, rough: 0.1, mist: 0.5, line: [[-0.1, 0.5], [0.3, 0.44], [0.37, 0.53], [0.42, 0.49], [0.47, 0.56], [0.53, 0.46], [0.59, 0.51], [0.64, 0.43], [0.7, 0.5], [1.1, 0.46]] },
+  // On the left, a pointed one with a long shoulder towards the valley
+  {
+    color: 1,
+    rough: 0.13,
+    mist: 0.6,
+    line: [[-0.1, 0.5], [-0.02, 0.6], [0.04, 0.56], [0.09, 0.7], [0.125, 0.73], [0.185, 0.93], [0.215, 0.87], [0.25, 0.77], [0.275, 0.78], [0.33, 0.56], [0.365, 0.53], [0.42, 0.33], [0.5, 0.2], [0.6, 0.1]],
+    ridges: [[[0.185, 0.94], [0.178, 0.82], [0.2, 0.7], [0.186, 0.58], [0.225, 0.42], [0.21, 0.2]], [[0.275, 0.79], [0.27, 0.66], [0.3, 0.52], [0.29, 0.36], [0.33, 0.2]]],
+  },
+  // On the right, a wide and heavy one with a broken flat top
+  {
+    color: 1,
+    rough: 0.12,
+    mist: 0.5,
+    line: [[0.4, 0.06], [0.47, 0.24], [0.52, 0.31], [0.57, 0.47], [0.605, 0.52], [0.65, 0.76], [0.675, 0.81], [0.7, 0.97], [0.735, 1], [0.765, 0.95], [0.785, 0.84], [0.835, 0.74], [0.875, 0.75], [0.93, 0.6], [1, 0.64], [1.1, 0.5]],
+    ridges: [[[0.765, 0.96], [0.748, 0.84], [0.77, 0.72], [0.745, 0.56], [0.79, 0.4], [0.77, 0.2]], [[0.65, 0.77], [0.645, 0.64], [0.665, 0.54], [0.64, 0.4], [0.66, 0.28]], [[0.875, 0.76], [0.868, 0.62], [0.895, 0.5], [0.88, 0.3]]],
+  },
+  // Rocky hills, high at the sides and low in the valley
+  { color: 2, rough: 0.2, mist: 0.28, pines: { height: 40, every: 25 }, line: [[-0.1, 0.4], [0.03, 0.44], [0.07, 0.43], [0.1, 0.35], [0.17, 0.37], [0.21, 0.3], [0.29, 0.28], [0.34, 0.2], [0.46, 0.17], [0.58, 0.14], [0.66, 0.2], [0.7, 0.27], [0.79, 0.28], [0.82, 0.36], [0.9, 0.38], [0.93, 0.45], [1.1, 0.47]] },
+  { color: 3, rough: 0.2, pines: { height: 64, every: 44 }, line: [[-0.1, 0.27], [0.04, 0.25], [0.08, 0.19], [0.16, 0.2], [0.2, 0.13], [0.33, 0.1], [0.5, 0.06], [0.62, 0.1], [0.74, 0.09], [0.8, 0.16], [0.87, 0.18], [0.91, 0.27], [1.1, 0.3]] },
+  { color: 4, rough: 0.1, pines: { height: 104, every: 62, gap: phone ? [0, 0.55] : [0.25, 0.86] }, cabin: phone ? 0.78 : 0.76, line: [[-0.1, 0.06], [0.1, 0.045], [0.25, 0.02], [0.5, 0.01], [0.7, 0.025], [0.85, 0.02], [1.1, 0.05]] },
+  { color: 5, rough: 0.05, line: [[-0.1, -0.02], [0.3, -0.03], [0.6, -0.02], [1.1, -0.03]] },
+]
+
+/** Breaks a line like rock: every piece is broken in two at a random place, again and again, until the pieces are short. */
+function broken(points: Point[], rough: number, random: Random): Point[] {
+  const split = (a: Point, b: Point): Point[] => {
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1])
+    if (length < 16) return [a]
+    const t = 0.35 + random() * 0.3
+    const off = (random() - 0.5) * 2 * rough * Math.min(length, 190)
+    const middle: Point = [a[0] + (b[0] - a[0]) * t - ((b[1] - a[1]) / length) * off, a[1] + (b[1] - a[1]) * t + ((b[0] - a[0]) / length) * off]
+    return [...split(a, middle), ...split(middle, b)]
   }
-  // Peaks and valleys in turns
-  let up = random() > 0.5
-  for (let x = -60; x < width + 120; x += size * (0.75 + random() * 0.75)) {
-    points.push([x, y + (up ? -size * (0.55 + random() * 0.45) : size * (0.1 + random() * 0.35))])
-    up = !up
-  }
-  // Break every slope in two, three times, to make it look like rock
-  for (let round = 1; round <= 3; round++) {
-    points = points.flatMap((a, i) => {
-      const b = points[i + 1]
-      if (!b) return [a]
-      const middle: Point = [(a[0] + b[0]) / 2 + (random() - 0.5) * size * 0.12, (a[1] + b[1]) / 2 + ((random() - 0.5) * size * 0.34) / round]
-      return [a, middle]
-    })
-  }
-  return points
+  return [...points.slice(1).flatMap((b, i) => split(points[i]!, b)), points.at(-1)!]
 }
 
 /** The height of a line at one x. */
@@ -59,16 +73,19 @@ function pine(x: number, y: number, h: number, random: Random) {
   return `M${n(x)},${n(y - h)} ${left.join(' ')} ${n(x - h * 0.014)},${n(y + 12)} ${n(x + h * 0.014)},${n(y + 12)} ${right.join(' ')}Z`
 }
 
-/** The shaded side of every mountain, to the right of its peak. */
-function shade(points: Point[], size: number) {
-  return points
-    .filter(([, y], k) => {
-      const [a, b] = [points[k - 4], points[k + 4]]
-      const isPeak = points.slice(Math.max(0, k - 4), k + 5).every((p) => p[1] >= y)
-      return a && b && isPeak && y < a[1] - size * 0.2 && y < b[1] - size * 0.2
-    })
-    .map(([x, y]) => `M${n(x)},${n(y - 2)} l${n(-size * 0.1)},${n(size * 0.35)} ${n(size * 0.14)},${n(size * 0.22)} ${n(-size * 0.2)},${n(size * 0.42)} ${n(size * 0.2)},${n(size * 0.5)} ${n(size * 1.9)},0Z`)
-    .join('')
+/** Long thin marks down a slope, like the strokes of a brush. */
+function strokes(points: Point[], tall: number, random: Random) {
+  let shape = ''
+  for (let i = 6; i < points.length - 6; i += 3 + Math.floor(random() * 6)) {
+    const [x, y] = points[i]!
+    const down = Math.sign(points[i + 6]![1] - points[i - 6]![1]) || 1 // to the right or to the left
+    const long = tall * (0.08 + random() * 0.2)
+    const top = y + tall * (0.03 + random() * 0.3)
+    const lean = down * long * (0.45 + random() * 0.5)
+    const wide = long * (0.1 + random() * 0.14)
+    shape += `M${n(x)},${n(top)} ${n(x + lean * 0.4 + wide)},${n(top + long * 0.45)} ${n(x + lean)},${n(top + long)} ${n(x + lean * 0.35 - wide * 0.4)},${n(top + long * 0.6)}Z`
+  }
+  return shape
 }
 
 function cabin(x: number, y: number) {
@@ -89,35 +106,44 @@ export function drawLand(width: number, height: number, ground: number, phone: b
     svg += `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="var(--star)" opacity="${n(opacity)}"/>`
   }
 
-  const layers: Layer[] = [
-    { y: ground - 165, size: 86, color: 0, sharp: true, mist: 0.5 },
-    { y: ground - 105, size: 72, color: 1, sharp: true, mist: 0.38 },
-    { y: ground - 46, size: 14, color: 2, pines: { height: 38, every: 19 } },
-    { y: ground - 8, size: 9, color: 3, pines: { height: 78, every: 40, gap: phone ? [0, 0.55] : [0.3, 0.86] }, cabin: phone ? 0.78 : 0.76 },
-    { y: ground + 12, size: 5, color: 5 },
-  ]
-  for (const layer of layers) {
-    const { y, size, color, pines } = layer
-    const points = ridge(width, layer, random)
-    const shape = `M${points.map((p) => `${n(p[0])},${n(p[1])}`).join(' ')} ${width + 200},${height + 20} -60,${height + 20}Z`
+  // A phone sees only the right half of the landscape: all of it would be too narrow for such high mountains
+  const wide = phone ? 900 : Math.max(width, 1000)
+  const left = phone ? -470 : (width - wide) / 2
+  const tall = phone ? 315 : Math.min(660, Math.max(430, width * 0.36))
+  // The shade on the mountains is lost in the mist below
+  defs += `<linearGradient id="shade" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${n(ground - tall * 0.85)}" y2="${n(ground - tall * 0.25)}"><stop stop-color="var(--land2)"/><stop offset="1" stop-color="var(--land2)" stop-opacity="0"/></linearGradient>`
+  const onPage = (points: Point[]) => points.map(([x, y]): Point => [left + x * wide, ground - y * tall])
+  const path = (points: Point[]) => points.map((p) => `${n(p[0])},${n(p[1])}`).join(' ')
+
+  layers(phone).forEach(({ color, line, rough, ridges, mist, pines, cabin: home }, i) => {
+    const points = broken(onPage(line), rough, random)
+    const shape = `M${path(points)} ${n(points.at(-1)![0])},${height + 20} ${n(points[0]![0])},${height + 20}Z`
     let trees = ''
     if (pines)
-      for (let k = 0; k < Math.round(width / pines.every); k++) {
-        const x = (k + random() * 0.9) * pines.every
-        const h = pines.height * (0.55 + random() * 0.6)
+      for (let x = random() * pines.every; x < width; x += pines.every * (0.25 + random() ** 2 * 2.2)) {
+        // Most are small and a few are much higher
+        const h = pines.height * (0.45 + random() ** 2 * 0.95)
         if (pines.gap && x > width * pines.gap[0] && x < width * pines.gap[1]) continue
-        trees += pine(x, heightAt(points, x) + 3, h, random)
+        trees += pine(x, heightAt(points, x) + 4, h, random)
       }
     svg += `<path d="${shape}" fill="var(--land${color})"/><path d="${trees}" fill="var(--land${color})"/>`
-    if (layer.sharp) {
-      defs += `<clipPath id="inside${color}"><path d="${shape}"/></clipPath>`
-      svg += `<path clip-path="url(#inside${color})" d="${shade(points, size)}" fill="var(--land${color + 1})" opacity=".42"/>`
+    if (ridges) {
+      defs += `<clipPath id="inside${i}"><path d="${shape}"/></clipPath>`
+      const shade = ridges.map((ridge) => {
+        const edge = broken(onPage(ridge), 0.2, random)
+        const [[x0, y0], [x1, y1]] = [edge[0]!, edge.at(-1)!]
+        // It is wider towards the ground, and its other side is broken too
+        const other = broken([[x1 + tall * 0.42, y1], [x0 + tall * 0.27, (y0 + y1) / 2], [x0 + tall * 0.16, y0 + tall * 0.1]], 0.2, random)
+        return `<path d="M${path(edge)} ${path(other)}Z"/>`
+      })
+      svg += `<g clip-path="url(#inside${i})" fill="url(#shade)"><g opacity=".3">${shade.join('')}</g><path d="${strokes(points, tall, random)}" opacity=".24"/></g>`
     }
-    if (layer.mist) {
-      defs += `<linearGradient id="mist${color}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${n(y - size * 0.5)}" y2="${n(y + size * 0.9)}"><stop stop-color="var(--mist)" stop-opacity="0"/><stop offset="1" stop-color="var(--mist)" stop-opacity="${layer.mist}"/></linearGradient>`
-      svg += `<path d="${shape}" fill="url(#mist${color})"/>`
+    if (mist) {
+      const [from, to] = ridges ? [0.62, 0.15] : [0.5, 0.05]
+      defs += `<linearGradient id="mist${i}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${n(ground - tall * from)}" y2="${n(ground - tall * to)}"><stop stop-color="var(--mist)" stop-opacity="0"/><stop offset="1" stop-color="var(--mist)" stop-opacity="${mist}"/></linearGradient>`
+      svg += `<path d="${shape}" fill="url(#mist${i})"/>`
     }
-    if (layer.cabin) svg += cabin(width * layer.cabin, heightAt(points, width * layer.cabin) + 5)
-  }
+    if (home) svg += cabin(width * home, heightAt(points, width * home) + 5)
+  })
   return `<defs>${defs}</defs>${svg}`
 }

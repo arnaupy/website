@@ -18,16 +18,16 @@
   --sky1: light-dark(#ffffff, #2b6460);
   --star: light-dark(transparent, #f4f3dc);
   --mist: light-dark(#ffffff, #5f9a90);
-  --land0: light-dark(#b9d0c2, #2c615f);
-  --land1: light-dark(#86ad9a, #214f50);
-  --land2: light-dark(#4a8270, #183e42);
-  --land3: light-dark(#20544e, #102e34);
-  --land4: light-dark(#123d3e, #0b2127);
+  --land0: light-dark(#cfe0d6, #28595a);
+  --land1: light-dark(#a3c4b4, #1a4447);
+  --land2: light-dark(#6b9d88, #16393e);
+  --land3: light-dark(#3b7163, #112c32);
+  --land4: light-dark(#1a4a46, #0c2229);
   --land5: light-dark(#0a272b, #07151a);
   --window: light-dark(#f6e3a1, #ffd27a);
 
   /* The tree */
-  --leaf0: light-dark(#225c4c, #1f5450);
+  --leaf0: light-dark(#225c4c, #17423f);
   --leaf1: light-dark(#38785c, #34786a);
   --leaf2: light-dark(#629a6e, #5fa283);
   --bark0: light-dark(#4b392d, #3b3430);
