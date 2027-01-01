@@ -45,12 +45,11 @@ test('the server reads the place that Vercel sends, and nobody keeps a copy', as
 })
 
 test('the page draws the sky of the visitor, and it touches no text', async ({ page }) => {
-  await page.route('**/api/place', (route) => route.fulfill({ json: { ...SYDNEY, city: '<b>Sydney</b>' } }))
+  await page.route('**/api/place', (route) => route.fulfill({ json: SYDNEY }))
   await page.clock.setFixedTime(new Date('2027-06-20T02:00Z'))
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
   await page.goto('/')
-  await expect(page.locator('#stars .city')).toHaveText('<b>Sydney</b>')
-  expect(await page.locator('#stars .figure').count()).toBeGreaterThan(3)
+  await expect(page.locator('#stars text', { hasText: 'Crux' })).toBeAttached()
   await expect(page.locator('#stars .line').first()).toHaveCSS('stroke', 'rgb(244, 243, 220)')
   const touching = await page.evaluate(() => {
     const figures = [...document.querySelectorAll('#stars .figure')].map((figure) => figure.getBoundingClientRect())
@@ -68,7 +67,7 @@ test('the page draws the sky of the visitor, and it touches no text', async ({ p
 test('a constellation shines and says its name only under the mouse', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
   await page.goto('/')
-  const figure = page.locator('#stars .figure:not(.sign)').first()
+  const figure = page.locator('#stars .figure').first()
   const name = figure.locator('text')
   await expect(name).toHaveCSS('opacity', '0')
   await figure.evaluate((e) => scrollTo({ top: e.getBoundingClientRect().top + scrollY - 300, behavior: 'instant' }))

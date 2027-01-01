@@ -199,7 +199,7 @@ export function growTree(page: HTMLElement) {
   function drawStars() {
     if (!sky) return
     const width = page.clientWidth
-    const { svg, parts: figures } = sky.draw(sky.figures, stars.dataset.title!, sky.place.city, sky.place.latitude < 0, {
+    const { svg, parts: figures } = sky.draw(sky.figures, sky.place.latitude < 0, {
       width,
       top: projects.offsetTop + 30,
       bottom: roots.offsetTop - mountains(width) - 10,
@@ -217,7 +217,6 @@ export function growTree(page: HTMLElement) {
         animations: [
           ...[...figure.querySelectorAll('.dots')].map((dots) => prepare(dots, FADE, 1200, 0, 'ease-in-out')),
           ...[...figure.querySelectorAll('.line')].map((line) => prepare(line, [{ strokeDashoffset: 1, opacity: 0 }, { strokeDashoffset: 0, opacity: 1 }], 1700, 500, 'ease-in-out')),
-          ...[...figure.querySelectorAll('.sign text')].map((text) => prepare(text, [{ opacity: 0 }, {}], 500, 1100)),
         ],
       })
     })
@@ -229,9 +228,9 @@ export function growTree(page: HTMLElement) {
     const [x, y] = [event.clientX - edge.left, event.clientY - edge.top]
     stars.querySelectorAll('.figure').forEach((figure, i) => {
       const box = figureBoxes[i]!
-      const dots = figure.querySelector('.dots')
+      const dots = figure.querySelector('.dots')!
       const over = x > box.left && x < box.right && y > box.top && y < box.bottom
-      figure.classList.toggle('named', over && dots !== null && getComputedStyle(dots).opacity === '1')
+      figure.classList.toggle('named', over && getComputedStyle(dots).opacity === '1')
     })
   }
 

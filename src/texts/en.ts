@@ -9,8 +9,6 @@ export const en = {
   write: 'Write to me',
   seeCv: 'See my CV',
   more: 'Learn more about me',
-  // By night, and then the city of the visitor
-  sky: 'Tonight’s sky over',
 
   experience: 'Experience',
   // The newest first. The tree shows `summary`. The CV shows the rest, as on LinkedIn: what the company is (only in my

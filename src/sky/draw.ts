@@ -6,10 +6,8 @@ import type { Figure } from './sky.ts'
 
 type Sky = { width: number; top: number; bottom: number; phone: boolean; busy: Box[] }
 
-const clean = (text: string) => text.replace(/[&<>]/g, (letter) => `&#${letter.charCodeAt(0)};`)
-
-/** The drawing, and where each part of it is on the page. `title` goes over the name of the city. */
-export function drawSky(figures: Figure[], title: string, city: string, south: boolean, { width, top, bottom, phone, busy }: Sky) {
+/** The drawing, and where each part of it is on the page. */
+export function drawSky(figures: Figure[], south: boolean, { width, top, bottom, phone, busy }: Sky) {
   const taken = [...busy]
   const gap = phone ? 14 : 24
   const edge = phone ? 18 : 32
@@ -31,12 +29,6 @@ export function drawSky(figures: Figure[], title: string, city: string, south: b
 
   const parts: Box[] = []
   let svg = ''
-  const sign = placeFor(width / 2, top, Math.max(title.length * 7.2, city.length * 11), 48, bottom - top)
-  if (sign) {
-    const x = n((sign.left + sign.right) / 2)
-    svg += `<g class="figure sign"><text x="${x}" y="${n(sign.top + 14)}">${clean(title)}</text><text class="city" x="${x}" y="${n(sign.top + 41)}">${clean(city)}</text></g>`
-    parts.push(sign)
-  }
   const size = phone ? 3.7 : 7 // pixels for each degree of the sky, the same for all
   let left = phone ? 7 : 10
   for (const { name, height, direction, stars, lines } of figures) {
