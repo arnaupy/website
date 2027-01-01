@@ -26,15 +26,15 @@ export function ContactForm({ texts }: { texts: Texts['contact'] }) {
 
   return (
     <form onSubmit={send} className={state}>
-      {/* After sending they are hidden and not removed, so the sheet keeps its size */}
+      {/* After sending they are hidden and not removed, so the page does not jump */}
       <div className="fields" inert={state === 'sent'}>
-        <label className="line">
+        <label>
           {texts.email}
           <input name="email" type="email" required maxLength={200} autoComplete="email" />
         </label>
         <label>
           {texts.message}
-          <textarea name="message" required maxLength={5000} rows={6} />
+          <textarea name="message" required maxLength={5000} rows={3} />
         </label>
         {/* Hidden from people, also from the keyboard and screen readers. Only robots fill it in. */}
         <input name="website" className="trap" tabIndex={-1} autoComplete="off" aria-hidden="true" />
@@ -58,10 +58,10 @@ export function ContactForm({ texts }: { texts: Texts['contact'] }) {
         )}
       </div>
       <div className="last" inert={state === 'sent'}>
-        <p>{texts.privacy}</p>
         <button type="submit" className="button" disabled={state === 'loading' || state === 'sending'}>
           {state === 'sending' ? texts.sending : texts.send}
         </button>
+        <p>{texts.privacy}</p>
       </div>
     </form>
   )

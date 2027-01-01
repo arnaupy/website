@@ -71,6 +71,33 @@ test('the tree grows when scrolling down and folds back when scrolling up', asyn
   await expect(page.locator('#roots li').last()).toHaveCSS('opacity', '1')
 })
 
+test('everything grows in order: the stem before its twigs, and one job after another', async ({ page }, { project }) => {
+  await page.goto('/')
+  await expect(page.locator('#wood .branch').first()).toBeAttached()
+  // Goes down the page step by step and writes down what is half-grown, and what grew too early
+  const wrong = await page.evaluate(async (phone) => {
+    const wrong: string[] = []
+    const stem = document.querySelector('#stem')!
+    const jobs = [...document.querySelectorAll('#experience li')]
+    const scale = (e: Element) => new DOMMatrix(getComputedStyle(e).transform).a
+    for (let y = 0; y < document.documentElement.scrollHeight - innerHeight; y += 60) {
+      scrollTo({ top: y, behavior: 'instant' })
+      await new Promise((done) => setTimeout(done, 120))
+      const growing = jobs.filter((job, i) => {
+        const branch = document.querySelectorAll('.branch .limb')[i]!
+        return scale(branch) > 0 && Number(getComputedStyle(job.lastElementChild!).opacity) < 1
+      })
+      if (growing.length > 1) wrong.push(`${growing.length} jobs at ${y}`)
+      const hidden = phone ? 1 - Number(getComputedStyle(stem).opacity) : Number.parseFloat(getComputedStyle(stem).clipPath.slice(6)) / 100 // inset(40% ...
+      for (const twig of document.querySelectorAll<SVGElement>('.shoot'))
+        if (scale(twig.querySelector('.limb')!) > 0 && 1 - hidden < Number(twig.dataset.at) - 0.03) wrong.push(`a twig before the stem at ${y}`)
+    }
+    return wrong
+  }, project.name === 'phone')
+  expect(wrong).toEqual([])
+  await expect(page.locator('#contact .glow, #deepest .glow')).toHaveCSS('opacity', '1')
+})
+
 test('the first screen is black by night and white by day, and fades out while the tree appears', async ({ page }) => {
   const intro = page.locator('.intro')
   await page.emulateMedia({ colorScheme: 'dark' })

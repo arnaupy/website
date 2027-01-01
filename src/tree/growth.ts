@@ -13,7 +13,6 @@ const FADE: Keyframe[] = [{ opacity: 0 }, { opacity: 1 }]
 const KINDS: { select: string; frames: Keyframe[]; lasts: number; start?: number }[] = [
   { select: '.limb', frames: [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], lasts: 700, start: 300 },
   { select: '.stem', frames: [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }], lasts: 1200, start: 0 },
-  { select: '.rise', frames: [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0% 0)' }], lasts: 900, start: 0 },
   { select: '.puff', frames: [{ transform: 'scale(0)' }, { transform: 'scale(1.12)', offset: 0.7 }, { transform: 'scale(1)' }], lasts: 600 },
   { select: '.leaf', frames: [{ transform: 'scale(0) rotate(-50deg)' }, { transform: 'scale(1) rotate(0deg)' }], lasts: 500 },
   { select: '.lamp', frames: FADE, lasts: 400, start: 900 },
@@ -34,15 +33,16 @@ const KINDS: { select: string; frames: Keyframe[]; lasts: number; start?: number
 ]
 
 /** An animation that waits: we move its time by hand. */
-function prepare(element: Element, frames: Keyframe[], duration: number, delay: number) {
-  const animation = element.animate(frames, { duration, delay, fill: 'both', easing: 'ease-out' })
+function prepare(element: Element, frames: Keyframe[], duration: number, delay: number, easing = 'ease-out') {
+  const animation = element.animate(frames, { duration, delay, fill: 'both', easing })
   animation.pause()
   return animation
 }
 
-const prepareAll = (group: Element) =>
+/** `later` is how many milliseconds all of it waits. */
+const prepareAll = (group: Element, later = 0) =>
   KINDS.flatMap(({ select, frames, lasts, start }) =>
-    [...group.querySelectorAll<SVGElement>(select)].map((piece) => prepare(piece, frames, lasts, start ?? Number(piece.dataset.at) * 1000)),
+    [...group.querySelectorAll<SVGElement>(select)].map((piece) => prepare(piece, frames, lasts, later + (start ?? Number(piece.dataset.at) * 1000))),
   )
 
 const limit = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value))
@@ -57,8 +57,10 @@ export function growTree(page: HTMLElement) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
   // `drawing` is what the part draws, and `end` the height on the page where nothing of it is left
-  let parts: { y: number; time: number; animations: Animation[]; drawing?: SVGElement; end?: number }[] = []
+  // A part is whole after `step` pixels of scroll, or after its own `distance`
+  let parts: { y: number; distance?: number; time: number; animations: Animation[]; drawing?: SVGElement; end?: number }[] = []
   let trunkTop = 0
+  let step = 0 // pixels of scroll that one part needs
   let current = scrollY + innerHeight // the bottom of the screen, which follows the scroll with a little delay
   let frame = 0
 
@@ -71,14 +73,14 @@ export function growTree(page: HTMLElement) {
     const column = getComputedStyle(tree)
     trunkTop = tree.offsetTop + (phone ? -44 : 20)
     // styles.css decides where the texts go, and each branch is drawn just above its text
-    const branches = jobs.map((job) => tree.offsetTop + job.offsetTop - (phone ? 66 : 70))
+    const branches = jobs.map((job) => tree.offsetTop + job.offsetTop - (phone ? 82 : 84))
+    // The space between two jobs: when a branch is whole, the next one begins
+    step = Number.parseFloat(column.getPropertyValue('--step'))
     const edge = page.getBoundingClientRect().top
     const texts = [...page.querySelectorAll('#projects h2, #projects li, #experience h2, #experience li')].map((text) => {
       const { left, right, top, bottom } = text.getBoundingClientRect()
       return { left, right, top: top - edge, bottom: bottom - edge }
     })
-    // A few projects fit on the screen with the top of the tree, and grow from it. A long list comes one by one.
-    const upwards = !phone && trunkTop - projects.offsetTop < innerHeight * 0.75
     land.innerHTML = drawLand(width, page.clientHeight, ground, contact.offsetTop, phone, texts)
     wood.innerHTML = drawWood({
       width,
@@ -95,7 +97,6 @@ export function growTree(page: HTMLElement) {
         if (phone) return [left - 8, y]
         return [left > width / 2 ? left - 34 : left + name.offsetWidth + 34, y]
       }),
-      upwards,
       studies: [...roots.querySelectorAll('li')].map((study) => {
         const y = ground + study.offsetTop
         return phone ? [study.offsetLeft + study.clientLeft - 8, y + 12] : [study.offsetLeft + study.offsetWidth / 2, y - 12]
@@ -114,17 +115,46 @@ export function growTree(page: HTMLElement) {
       // First the branch and its leaves, and then the texts, one after another
       animations: [...prepareAll(limbs[i]!), ...[...jobs[i]!.children].map((text, k) => prepare(text, RISE, 550, 1500 + k * 190))],
     }))
-    // The top of the tree opens while the first screen fades. Then its shoots grow, each with its project at the end.
-    parts.push({ y: trunkTop - 130, time: -1, drawing: find<SVGElement>('#crown'), end: trunkTop + 200, animations: prepareAll(find('#crown')) })
     const afterIntro = intro.offsetHeight + innerHeight * 0.25
-    for (const title of projects.querySelectorAll('h2, p')) parts.push({ y: afterIntro, time: -1, animations: [prepare(title, RISE, 550, 0)] })
+    for (const title of projects.querySelectorAll('h2, :scope > p')) parts.push({ y: afterIntro, time: -1, animations: [prepare(title, RISE, 550, 0)] })
     parts.push({ y: Math.max(afterIntro, trunkTop + 100), time: -1, animations: [prepare(tree.querySelector('h2')!, RISE, 550, 0)] })
-    const drawings = wood.querySelectorAll('.shoot')
-    shoots.forEach((project, i) => {
-      const y = projects.offsetTop + project.offsetTop
-      const start = upwards ? trunkTop - 120 + (shoots.length - 1 - i) * 30 : y + (phone ? 0 : 100)
-      parts.push({ y: Math.max(afterIntro, start), time: -1, animations: [...prepareAll(drawings[i]!), prepare(project, RISE, 550, phone ? 300 : 500)] })
-    })
+    const crown = { y: trunkTop - 130, distance: step, time: -1, drawing: find<SVGElement>('#crown'), end: trunkTop + 200, animations: prepareAll(find('#crown')) }
+    parts.push(crown)
+    const stem = wood.querySelector('#stem')
+    const twigs = [...wood.querySelectorAll<SVGElement>('.shoot')]
+    if (!phone && trunkTop - projects.offsetTop < innerHeight * 0.85) {
+      // The list and the top of the tree are on the screen together: the top opens, the stem goes up from it, and each
+      // twig opens when the stem gets there. All of it before the list leaves the screen and before the first branch.
+      const end = Math.min(projects.offsetTop - 40 + innerHeight * 0.92, parts[0]!.y, trunkTop + 310)
+      crown.y = Math.min(crown.y, end - step)
+      const all = end - crown.y
+      crown.distance = all * 0.6
+      const rises = 900 // milliseconds for the stem
+      if (stem)
+        parts.push({
+          y: crown.y + all * 0.2,
+          distance: (all * 0.8 * LONGEST) / (rises + 1700),
+          time: -1,
+          animations: [
+            prepare(stem, [{ clipPath: 'inset(100% -9px 0 -9px)' }, { clipPath: 'inset(0 -9px 0 -9px)' }], rises, 0, 'linear'),
+            ...twigs.flatMap((twig, i) => {
+              const later = Number(twig.dataset.at) * rises - 250
+              return [...prepareAll(twig, later), prepare(shoots[i]!, RISE, 550, later + 600)]
+            }),
+          ],
+        })
+    } else {
+      // A long list, or a phone: the tree is far below. The stem is there when the first screen has gone,
+      // each twig opens when it is seen, and the top of the tree is open before it comes up.
+      crown.y = Math.max(intro.offsetHeight, crown.y - step)
+      const stemStarts = afterIntro + innerHeight * 0.06
+      if (stem) parts.push({ y: stemStarts, time: -1, animations: [prepare(stem, FADE, 400, 0)] })
+      shoots.forEach((project, i) => {
+        const y = projects.offsetTop + project.offsetTop + (phone ? 0 : 100)
+        // Never before the stem that holds it
+        parts.push({ y: Math.max(stemStarts + step * 0.06, y), time: -1, animations: [...prepareAll(twigs[i]!), prepare(project, RISE, 550, 300)] })
+      })
+    }
     parts.push({
       y: ground - 120, // near where the first root leaves the trunk
       time: -1,
@@ -141,9 +171,8 @@ export function growTree(page: HTMLElement) {
   /** Moves every part to the moment that matches the scroll. */
   function place() {
     const line = current - innerHeight * 0.08
-    const distance = limit(innerHeight * 0.42, 240, 520) // pixels of scroll for one part
     for (const part of parts) {
-      const time = limit(((line - part.y) / distance) * LONGEST, 0, LONGEST * 2)
+      const time = limit(((line - part.y) / (part.distance ?? step)) * LONGEST, 0, LONGEST * 2)
       // Leaves are many: the ones that are not on the screen are taken out of the drawing, to scroll smoothly on slow phones
       if (part.drawing) part.drawing.style.display = time === 0 || part.end! < current - innerHeight * 1.2 ? 'none' : ''
       if (time === part.time) continue
@@ -157,7 +186,6 @@ export function growTree(page: HTMLElement) {
     intro.style.setProperty('--shown', `${1 - limit((screens - 0.05) / 0.27, 0, 1)}`)
     intro.style.setProperty('--veil', `${1 - limit((screens - 0.15) / 0.28, 0, 1)}`)
     intro.style.pointerEvents = screens > 0.25 ? 'none' : ''
-
   }
 
   function follow() {

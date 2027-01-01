@@ -3,9 +3,10 @@ import { createFileRoute } from '@tanstack/react-router'
 import { type CSSProperties, useEffect, useRef } from 'react'
 import { ContactForm } from '../../contact-form.tsx'
 import { headOf } from '../../head.ts'
-import { EMAIL, GITHUB, LINKEDIN, X } from '../../links.ts'
+import { EMAIL, GITHUB } from '../../links.ts'
 import { Nav } from '../../nav.tsx'
 import { getProjects } from '../../server/projects.ts'
+import { Social } from '../../social.tsx'
 import { pathOf } from '../../texts/index.ts'
 import { growTree } from '../../tree/growth.ts'
 
@@ -119,11 +120,7 @@ function Home() {
               <a className="email" href={`mailto:${EMAIL}`}>
                 {EMAIL}
               </a>
-              <p className="social">
-                <a href={LINKEDIN}>LinkedIn</a>
-                <a href={GITHUB}>GitHub</a>
-                <a href={X}>X</a>
-              </p>
+              <Social />
             </div>
             <ContactForm texts={texts.contact} />
           </section>

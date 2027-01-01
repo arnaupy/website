@@ -36,7 +36,8 @@
   --bark0: light-dark(#4b392d, #3b3430);
   --bark1: light-dark(#6b523f, #5c4d42);
   --bark2: light-dark(#38291f, #2a2422);
-  --lamp: light-dark(#234d47, #3a4a45);
+  --lamp: light-dark(#5d7f78, #2b4144);
+  --metal: light-dark(#33291f, #10171a);
 
   --serif: 'Newsreader Variable', Georgia, serif;
 }
@@ -127,10 +128,11 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 5px; 
 #projects .language { margin-top: 8px; font-size: 14px; font-weight: 600; }
 #projects i { display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; box-shadow: 0 0 0 1px rgb(128 128 128 / 0.6); }
 
-/* Each job has a fixed place, because its branch is drawn above it. --i is its number and --jobs how many there are. */
-#experience { height: calc(470px + var(--jobs) * 238px); }
+/* Each job has a fixed place, because its branch is drawn above it. --i is its number and --jobs how many there are.
+   --step is the space between two jobs, and also how much scroll one branch needs to grow (growth.ts): so they grow one after another. */
+#experience { --step: 340px; height: calc(410px + var(--jobs) * var(--step)); }
 #experience h2 { position: absolute; top: 16px; left: var(--side); }
-#experience li { position: absolute; top: calc(220px + var(--i) * 238px); left: var(--side); width: calc(50% - var(--side) - 46px); }
+#experience li { position: absolute; top: calc(262px + var(--i) * var(--step)); left: var(--side); width: calc(50% - var(--side) - 46px); }
 #experience li:nth-child(even) { left: calc(50% + 46px); }
 #experience h3 { font-size: 19px; line-height: 1.25; }
 #experience p { margin-top: 4px; color: var(--soft); font-size: 16px; }
@@ -150,27 +152,27 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 5px; 
 #contact h2 { font-size: 44px; }
 #contact > div > p { margin-top: 14px; color: var(--soft); }
 .email { display: inline-block; margin-top: 2px; padding-block: 8px; font-size: 22px; font-weight: 600; overflow-wrap: anywhere; }
-.social { display: flex; flex-wrap: wrap; gap: 10px; }
-#contact .social { margin-top: 26px; }
-.social a { display: grid; place-items: center; min-width: 46px; min-height: 46px; padding: 0 16px; border-radius: 8px; background: rgb(255 255 255 / 0.07); color: #edf3e8; font-size: 15px; font-weight: 600; text-decoration: none; }
-.social a:hover { background: rgb(255 255 255 / 0.14); }
+/* Only the logos. They are white by day too, because under the ground it is always dark. */
+.social { display: flex; gap: 8px; }
+#contact .social { margin: 20px 0 0 -11px; }
+.social a { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; color: #edf3e8; transition: color 0.18s; }
+.social a:hover { color: var(--gold); }
 
-/* The form is a sheet of paper, and its fields are lines on it */
-form { --ink: light-dark(#0b2827, #edf3e8); --soft: light-dark(#3a504b, #b6ccc4); --rule: light-dark(#6f7f72, #7d9c98); position: relative; display: grid; align-content: start; padding: 12px 32px 28px; border-radius: 4px; background: light-dark(#f6f1e3, #15323a); color: var(--ink); }
-label { display: grid; padding-top: 16px; font-size: 15px; font-weight: 600; }
-.line { grid-template-columns: auto 1fr; gap: 16px; align-items: center; padding-top: 0; border-bottom: 1px solid var(--rule); }
-input, textarea { width: 100%; min-height: 60px; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: 17px/1.6 'Figtree Variable', sans-serif; }
-textarea { padding-block: 8px; border-bottom: 1px solid var(--rule); resize: vertical; }
-/* The line of the field gets thicker instead of a box around it */
-input:focus-visible, textarea:focus-visible { outline: none; }
-.line:focus-within, textarea:focus { border-color: var(--ink); box-shadow: 0 2px var(--ink); }
-.line:hover, textarea:hover { border-color: var(--ink); }
-form .button:focus-visible, form a:focus-visible { outline-color: var(--ink); }
-.last { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 20px; }
-.last p { color: var(--soft); font-size: 14px; text-wrap: pretty; }
+/* No box: two fields that are only a line, and the button */
+form { position: relative; display: grid; align-content: start; }
+label { display: block; color: var(--soft); font-size: 14px; }
+label + label { margin-top: 30px; }
+input, textarea { display: block; width: 100%; min-height: 44px; padding: 6px 0 10px; border: 0; border-bottom: 1px solid #6d8d88; border-radius: 0; background: none; color: #edf3e8; font: 19px/1.5 'Figtree Variable', sans-serif; transition: border-color 0.18s; }
+/* It grows with the message */
+textarea { max-height: 340px; resize: none; field-sizing: content; min-height: 110px; }
+input:hover, textarea:hover { border-color: #edf3e8; }
+/* The line of the field lights up instead of a box around it */
+input:focus-visible, textarea:focus-visible { outline: none; border-color: var(--gold); box-shadow: 0 1px var(--gold); }
+.last { display: flex; align-items: center; gap: 22px; margin-top: 28px; }
+.last p { max-width: 24em; color: var(--soft); font-size: 14px; text-wrap: pretty; }
 .last .button { flex: none; min-width: 124px; }
 .answer { outline: none; }
-.failed .answer { margin-top: 18px; padding-left: 14px; border-left: 3px solid currentColor; color: light-dark(#9b2c1f, #ffb9aa); font-weight: 500; overflow-wrap: anywhere; }
+.failed .answer { margin-top: 18px; padding-left: 14px; border-left: 3px solid currentColor; color: #ffb9aa; font-weight: 500; overflow-wrap: anywhere; }
 .sent .fields, .sent .last { visibility: hidden; }
 .sent .answer { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px; font: 26px/1.25 var(--serif); text-align: center; text-wrap: balance; }
 .sent .answer svg { transform-origin: 50% 100%; animation: sprout 0.7s ease-out backwards; }
@@ -199,9 +201,9 @@ form .button:focus-visible, form a:focus-visible { outline-color: var(--ink); }
   #projects ul { display: block; margin-top: 16px; }
   #projects li, #projects li:nth-child(even) { justify-self: auto; max-width: none; padding: 0 0 26px; text-align: left; }
   #projects li a { font-size: 24px; }
-  #experience { height: calc(390px + var(--jobs) * 312px); }
+  #experience { --step: 370px; height: calc(346px + var(--jobs) * var(--step)); }
   #experience h2 { left: 84px; }
-  #experience li, #experience li:nth-child(even) { top: calc(216px + var(--i) * 312px); left: 84px; width: calc(100% - 106px); }
+  #experience li, #experience li:nth-child(even) { top: calc(230px + var(--i) * var(--step)); left: 84px; width: calc(100% - 106px); }
   #roots { height: auto; padding-bottom: 30px; }
   #roots { padding-top: 130px; }
   #roots h2 { left: 84px; }
@@ -211,8 +213,8 @@ form .button:focus-visible, form a:focus-visible { outline-color: var(--ink); }
   #contact { grid-template-columns: 1fr; gap: 30px; padding-block: 84px 120px; }
   #contact h2 { margin: 0 0 34px 62px; font-size: 38px; }
   .email { font-size: 20px; }
-  form { padding: 8px 20px 20px; }
-  .last { display: grid; gap: 16px; }
+  #contact form { margin-top: 14px; }
+  .last { flex-wrap: wrap; gap: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

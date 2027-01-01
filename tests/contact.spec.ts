@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+import { GITHUB, LINKEDIN, X } from '../src/links.ts'
 import { TEXTS } from '../src/texts/index.ts'
 import { APP, FAKES } from './settings.ts'
 
@@ -40,4 +41,9 @@ test('spam, wrong data and other sites are not sent', async ({ page }, { project
   expect(await post({ email: 'a@b.com, c@d.com' })).toBe(400)
   expect(await post({}, 'https://other.example')).toBe(403)
   expect(await sentBy(page, email)).toEqual([])
+})
+
+test('the logos are links with the name of their site', async ({ page }) => {
+  await page.goto('/')
+  for (const [name, address] of [['LinkedIn', LINKEDIN], ['GitHub', GITHUB], ['X', X]] as const) await expect(page.locator('#contact').getByRole('link', { name, exact: true })).toHaveAttribute('href', address)
 })
