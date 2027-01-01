@@ -34,6 +34,15 @@ It works without any configuration, except the list of projects and the contact 
 - **Add a language:** copy `src/texts/en.ts`, translate it, add it to `src/texts/index.ts` and run `npm run pdf`.
 - **Choose the projects:** pin them on the GitHub profile. The site follows within about an hour.
 
+## Publish it
+
+| Branch | What it is |
+|---|---|
+| `develop` | The next version. Every change goes here first, and Vercel makes a private copy to try it |
+| `main` | What is online. Vercel publishes every change that arrives here |
+
+To publish, open a pull request from `develop` to `main` and merge it with a merge commit. GitHub only allows it when all the checks pass.
+
 ## License
 
 The code has the MIT license. My photo, texts and drawings are not included: see [LICENSE](LICENSE). The logos in `public/logos` belong to their universities.
