@@ -29,6 +29,31 @@ for (const [name, use] of controls)
     expect(await height(page)).toBe(stopped)
   })
 
+test('it goes slowly where there is something to read, and quicker to the contact form', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('#wood .branch').first()).toBeAttached()
+  // Shorter jobs, to get to the end sooner
+  await page.addStyleTag({ content: '#experience { --step: 60px !important }' })
+  await more(page).click()
+  const speeds = await page.evaluate(async () => {
+    const contact = document.querySelector('#contact')!
+    const speeds = { reading: 0, end: 0 }
+    let [y, before] = [scrollY, performance.now()]
+    while (document.documentElement.scrollHeight - innerHeight - scrollY > 1) {
+      await new Promise((done) => setTimeout(done, 200))
+      const now = performance.now()
+      const speed = ((scrollY - y) / (now - before)) * 1000
+      const last = contact.getBoundingClientRect().top - 130 < innerHeight
+      if (last) speeds.end = Math.max(speeds.end, speed)
+      else if (scrollY > document.querySelector<HTMLElement>('#experience')!.offsetTop) speeds.reading = Math.max(speeds.reading, speed)
+      ;[y, before] = [scrollY, now]
+    }
+    return speeds
+  })
+  expect(speeds.end).toBeGreaterThan(speeds.reading * 1.8)
+  await expect(page.locator('#contact h2')).toBeInViewport()
+})
+
 test('with the keyboard, or without movement, the link only goes to the projects', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')

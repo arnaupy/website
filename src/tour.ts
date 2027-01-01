@@ -1,10 +1,10 @@
 // Goes down the page by itself, slowly enough to read, until the end or until the visitor takes control.
 
-const TO_START = 400 // pixels a second, at most, until the place where the tour begins: about three seconds
-const READING = 105 // and from there
+const QUICK = 400 // pixels a second, at most, where there is nothing to read
+const READING = 105
 
-/** `from` is the height on the page where there is something to read. */
-export function startTour(from: number) {
+/** `from` and `to` are the heights on the page between which there is something to read. */
+export function startTour(from: number, to: number) {
   let position = scrollY
   let speed = 0
   let before = performance.now()
@@ -18,7 +18,8 @@ export function startTour(from: number) {
     const left = document.documentElement.scrollHeight - innerHeight - position
     if (left < 1) return stop()
     // It changes its speed little by little, and slows down before the end
-    const wanted = Math.min(position < from ? Math.max(READING, Math.min(TO_START, (from - position) * 1.4)) : READING, left + 12)
+    const quick = position < from ? (from - position) * 1.4 : position > to ? QUICK : 0
+    const wanted = Math.min(Math.max(READING, Math.min(QUICK, quick)), left * 1.6 + 12)
     speed += (wanted - speed) * Math.min(1, seconds * 2.5)
     position += Math.min(left, speed * seconds)
     scrollTo({ top: position, behavior: 'instant' })

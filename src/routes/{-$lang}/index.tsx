@@ -23,7 +23,9 @@ function tour(event: MouseEvent) {
   const keyboard = event.detail === 0
   if (keyboard || event.ctrlKey || event.metaKey || event.shiftKey || matchMedia('(prefers-reduced-motion: reduce)').matches) return
   event.preventDefault()
-  startTour(document.querySelector<HTMLElement>('#projects')!.offsetTop - 60)
+  const top = (id: string) => document.querySelector<HTMLElement>(id)!.getBoundingClientRect().top + scrollY
+  // Until the last root begins to grow at the bottom of the screen. From there, the contact form comes sooner.
+  startTour(top('#projects') - 60, top('#contact') - 130 - innerHeight)
 }
 
 function Home() {
