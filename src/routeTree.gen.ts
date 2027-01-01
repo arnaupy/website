@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as Char123LangChar125RouteRouteImport } from './routes/{-$lang}/route'
 import { Route as ApiContactRouteImport } from './routes/api.contact'
+import { Route as ApiPlaceRouteImport } from './routes/api.place'
 import { Route as Char123LangChar125IndexRouteImport } from './routes/{-$lang}/index'
 import { Route as Char123LangChar125CvRouteImport } from './routes/{-$lang}/cv'
 
@@ -22,6 +23,11 @@ const Char123LangChar125RouteRoute = Char123LangChar125RouteRouteImport.update({
 const ApiContactRoute = ApiContactRouteImport.update({
   id: '/api/contact',
   path: '/api/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPlaceRoute = ApiPlaceRouteImport.update({
+  id: '/api/place',
+  path: '/api/place',
   getParentRoute: () => rootRouteImport,
 } as any)
 const Char123LangChar125IndexRoute = Char123LangChar125IndexRouteImport.update({
@@ -38,11 +44,13 @@ const Char123LangChar125CvRoute = Char123LangChar125CvRouteImport.update({
 export interface FileRoutesByFullPath {
   '/{-$lang}': typeof Char123LangChar125RouteRouteWithChildren
   '/api/contact': typeof ApiContactRoute
+  '/api/place': typeof ApiPlaceRoute
   '/{-$lang}/cv': typeof Char123LangChar125CvRoute
   '/{-$lang}/': typeof Char123LangChar125IndexRoute
 }
 export interface FileRoutesByTo {
   '/api/contact': typeof ApiContactRoute
+  '/api/place': typeof ApiPlaceRoute
   '/{-$lang}/cv': typeof Char123LangChar125CvRoute
   '/{-$lang}': typeof Char123LangChar125IndexRoute
 }
@@ -50,20 +58,29 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/{-$lang}': typeof Char123LangChar125RouteRouteWithChildren
   '/api/contact': typeof ApiContactRoute
+  '/api/place': typeof ApiPlaceRoute
   '/{-$lang}/cv': typeof Char123LangChar125CvRoute
   '/{-$lang}/': typeof Char123LangChar125IndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/{-$lang}' | '/api/contact' | '/{-$lang}/cv' | '/{-$lang}/'
+  fullPaths:
+    '/{-$lang}' | '/api/contact' | '/api/place' | '/{-$lang}/cv' | '/{-$lang}/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/api/contact' | '/{-$lang}/cv' | '/{-$lang}'
-  id: '__root__' | '/{-$lang}' | '/api/contact' | '/{-$lang}/cv' | '/{-$lang}/'
+  to: '/api/contact' | '/api/place' | '/{-$lang}/cv' | '/{-$lang}'
+  id:
+    | '__root__'
+    | '/{-$lang}'
+    | '/api/contact'
+    | '/api/place'
+    | '/{-$lang}/cv'
+    | '/{-$lang}/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   Char123LangChar125RouteRoute: typeof Char123LangChar125RouteRouteWithChildren
   ApiContactRoute: typeof ApiContactRoute
+  ApiPlaceRoute: typeof ApiPlaceRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -80,6 +97,13 @@ declare module '@tanstack/react-router' {
       path: '/api/contact'
       fullPath: '/api/contact'
       preLoaderRoute: typeof ApiContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/place': {
+      id: '/api/place'
+      path: '/api/place'
+      fullPath: '/api/place'
+      preLoaderRoute: typeof ApiPlaceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/{-$lang}/': {
@@ -118,6 +142,7 @@ const Char123LangChar125RouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   Char123LangChar125RouteRoute: Char123LangChar125RouteRouteWithChildren,
   ApiContactRoute: ApiContactRoute,
+  ApiPlaceRoute: ApiPlaceRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

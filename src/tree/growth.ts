@@ -1,6 +1,7 @@
 // Draws the landscape and the tree behind the texts, and makes the tree grow and shrink with the scroll.
 // Without JavaScript the texts are still on the page: this file only adds to it.
-import { drawLand } from './land.ts'
+import type { Place } from '../sky/sky.ts'
+import { type Box, drawLand, mountains } from './land.ts'
 import { drawWood } from './wood.ts'
 
 const LONGEST = 2450 // milliseconds that one part needs to grow whole. The scroll moves along them.
@@ -51,7 +52,7 @@ const limit = (value: number, low: number, high: number) => Math.max(low, Math.m
 export function growTree(page: HTMLElement) {
   const find = <T extends Element = HTMLElement>(selector: string) => page.querySelector<T>(selector)!
   const intro = find('.intro')
-  const [land, wood, projects, tree, roots] = [find('#land'), find('#wood'), find('#projects'), find('#experience'), find('#roots')]
+  const [land, stars, wood, projects, tree, roots] = [find('#land'), find('#stars'), find('#wood'), find('#projects'), find('#experience'), find('#roots')]
   const [contact, contactTitle] = [find('#contact'), find('#contact h2')]
   const jobs = [...tree.querySelectorAll<HTMLElement>('li')]
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -60,9 +61,12 @@ export function growTree(page: HTMLElement) {
   // A part is whole after `step` pixels of scroll, or after its own `distance`
   let parts: { y: number; distance?: number; time: number; animations: Animation[]; drawing?: SVGElement; end?: number }[] = []
   let trunkTop = 0
+  let busy: Box[] = [] // where a constellation would be over a text or behind the tree
+  let sky: { place: Place; draw: typeof import('../sky/draw.ts').drawSky; figures: import('../sky/sky.ts').Figure[] } | undefined
   let step = 0 // pixels of scroll that one part needs
   let current = scrollY + innerHeight // the bottom of the screen, which follows the scroll with a little delay
   let frame = 0
+  let stopped = false
 
   function draw() {
     for (const animation of parts.flatMap((part) => part.animations)) animation.cancel()
@@ -104,18 +108,26 @@ export function growTree(page: HTMLElement) {
       lamp: contact.offsetTop + contactTitle.offsetTop - (phone ? 16 : 4),
       phone,
     })
+    const inPage = (piece: SVGGraphicsElement): Box => {
+      const { x, y, width: wide, height } = piece.getBBox()
+      return { left: x, right: x + wide, top: y, bottom: y + height }
+    }
+    const trunk = phone ? { left: 0, right: 76 } : { left: width / 2 - 46, right: width / 2 + 46 }
+    busy = [...texts, { ...trunk, top: trunkTop, bottom: ground }, ...[...wood.querySelectorAll<SVGGraphicsElement>('.branch, .shoot, #crown, #stem')].map(inPage)]
+    parts = []
+    drawStars()
     if (calm) return // the whole tree, without movement
 
     const limbs = wood.querySelectorAll<SVGElement>('.branch')
-    parts = branches.map((y, i) => ({
+    parts.unshift(...branches.map((y, i) => ({
       y: y + 30,
       time: -1,
       drawing: limbs[i]!,
       end: y + 200,
       // First the branch and its leaves, and then the texts, one after another
       animations: [...prepareAll(limbs[i]!), ...[...jobs[i]!.children].map((text, k) => prepare(text, RISE, 550, 1500 + k * 190))],
-    }))
-    const afterIntro = intro.offsetHeight + innerHeight * 0.25
+    })))
+    const afterIntro = introEnds()
     for (const title of projects.querySelectorAll('h2, :scope > p')) parts.push({ y: afterIntro, time: -1, animations: [prepare(title, RISE, 550, 0)] })
     parts.push({ y: Math.max(afterIntro, trunkTop + 100), time: -1, animations: [prepare(tree.querySelector('h2')!, RISE, 550, 0)] })
     const crown = { y: trunkTop - 130, distance: step, time: -1, drawing: find<SVGElement>('#crown'), end: trunkTop + 200, animations: prepareAll(find('#crown')) }
@@ -168,6 +180,47 @@ export function growTree(page: HTMLElement) {
     place()
   }
 
+  /** The height on the page where things can begin to grow: before it, the first screen hides them. */
+  const introEnds = () => intro.offsetHeight + innerHeight * 0.25
+
+  /** The constellations. They come a little later than the rest, when we know where the visitor is. */
+  function drawStars() {
+    if (!sky) return
+    const width = page.clientWidth
+    const { svg, parts: figures } = sky.draw(sky.figures, stars.dataset.title!, sky.place.city, sky.place.latitude < 0, {
+      width,
+      top: projects.offsetTop + 30,
+      bottom: roots.offsetTop - mountains(width) - 10,
+      phone: width < 700,
+      busy,
+    })
+    stars.innerHTML = svg
+    if (calm) return
+    stars.querySelectorAll('.figure').forEach((figure, i) => {
+      parts.push({
+        y: Math.max(introEnds(), figures[i]!.top + 60),
+        time: -1,
+        // First its stars, then the lines that join them, and then its name
+        animations: [
+          ...[...figure.querySelectorAll('.dots')].map((dots) => prepare(dots, FADE, 600, 0)),
+          ...[...figure.querySelectorAll('.line')].map((line) => prepare(line, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], 1100, 400)),
+          ...[...figure.querySelectorAll('text')].map((text) => prepare(text, [{ opacity: 0 }, {}], 500, 1100)),
+        ],
+      })
+    })
+  }
+
+  /** Without an answer the sky stays as it was, with no constellations. */
+  async function findSky() {
+    const [answer, { figuresOver, nextNight }, { drawSky }] = await Promise.all([fetch('/api/place'), import('../sky/sky.ts'), import('../sky/draw.ts')])
+    if (!answer.ok || stopped) return
+    const where: Place = await answer.json()
+    sky = { place: where, draw: drawSky, figures: figuresOver(where, nextNight(where, new Date())) }
+    if (!busy.length || stopped) return // the first drawing will include it
+    drawStars()
+    if (!calm) place()
+  }
+
   /** Moves every part to the moment that matches the scroll. */
   function place() {
     const line = current - innerHeight * 0.08
@@ -213,10 +266,12 @@ export function growTree(page: HTMLElement) {
     wake()
   })
   resize.observe(page)
+  findSky().catch(() => {}) // without internet, for example
   addEventListener('scroll', wake, { passive: true })
   addEventListener('resize', wake)
 
   return () => {
+    stopped = true
     resize.disconnect()
     removeEventListener('scroll', wake)
     removeEventListener('resize', wake)

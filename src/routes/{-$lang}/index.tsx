@@ -26,6 +26,7 @@ function Home() {
   return (
     <div className="home" ref={page}>
       <svg id="land" aria-hidden="true" />
+      <svg id="stars" data-title={texts.sky} aria-hidden="true" />
       <svg id="wood" aria-hidden="true" />
       <main>
         <Nav lang={lang} page="" />
