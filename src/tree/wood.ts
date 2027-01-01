@@ -403,5 +403,7 @@ export function drawWood({ width, content, top, ground, branches, projects, stud
     clump(middle - r * 0.35, crownY - r * 0.2, r * 0.85, random, middle, 0.2, pace) +
     clump(middle + r * 0.42, crownY - r * 0.48, r * 0.86, random, middle, 0.3, pace)
 
-  return `${LIGHT}${limbs}${trunk}<g id="root-wood">${roots}</g>${deepest}${drawShoots(middle, top, projects, phone, randomFrom(9))}<g id="crown"><g class="limb" style="transform-origin:${n(middle)}px ${n(top + r * 1.5)}px">${forks}</g><g class="sway" style="transform-origin:${n(middle)}px ${n(crownY + r)}px">${crown}</g></g>`
+  // Over the ground the roots are part of the trunk, so that piece is always there. Only what is under the ground grows (growth.ts).
+  const foot = `<clipPath id="over-ground"><rect width="${n(width)}" height="${n(ground)}"/></clipPath><use id="foot" href="#root-shapes" clip-path="url(#over-ground)"/>`
+  return `${LIGHT}${limbs}${trunk}${foot}<g id="root-wood"><g id="root-shapes">${roots}</g></g>${deepest}${drawShoots(middle, top, projects, phone, randomFrom(9))}<g id="crown"><g class="limb" style="transform-origin:${n(middle)}px ${n(top + r * 1.5)}px">${forks}</g><g class="sway" style="transform-origin:${n(middle)}px ${n(crownY + r)}px">${crown}</g></g>`
 }
