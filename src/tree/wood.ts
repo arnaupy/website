@@ -220,23 +220,10 @@ export function drawWood({ width, content, top, ground, branches, projects, stud
     grooves += `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(r)}" ry="${n(r * 1.6)}" fill="var(--bark2)"/><ellipse cx="${n(x + r * 0.15)}" cy="${n(y + r * 0.2)}" rx="${n(r * 0.55)}" ry="${n(r)}" fill="var(--bark0)"/>`
   }
 
-  // The sap: a golden line that comes down the trunk with the scroll, in a soft zigzag
-  const sap: string[] = []
-  let turn = 0
-  for (let y = top; y <= ground; y += 3) {
-    turn += (3 / (phone ? 84 : 112 + Math.sin(y / 150) * 26)) * 2 * Math.PI // never twice the same length
-    const zigzag = Math.sin(turn) - Math.sin(turn * 3) / 22 // almost a wave, with a hint of a zigzag
-    sap.push(inTrunk(y, zigzag * (0.5 + Math.sin(y / 97) * 0.14) * Math.min(1, (y - top) / 90, (ground - y) / 90)))
-  }
   const trunk =
     `<path fill="var(--bark0)" d="M${ys.map((y) => inTrunk(y, -1)).join(' ')} ${rightSide}Z"/>` +
     `<path fill="var(--bark1)" d="M${ys.map((y) => inTrunk(y, lightEdge(y))).join(' ')} ${rightSide}Z"/>` +
     grooves
-  const golden =
-    `<g id="sap" fill="none" stroke="var(--gold)" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="${phone ? 7 : 10}" opacity=".16" d="M${sap.join(' ')}"/><path stroke-width="${phone ? 1.6 : 2.2}" d="M${sap.join(' ')}"/></g>` +
-    // The light at its tip
-    `<g id="tip"><circle r="${phone ? 9 : 13}" fill="var(--gold)" opacity=".22"/><circle r="${phone ? 2.6 : 3.6}" fill="#ffe7a6"/></g>`
-
   const roots = drawRoots(trunkX(ground), trunkWidth(ground), ground, studies, phone, random)
 
   const limbs = branches
@@ -292,5 +279,5 @@ export function drawWood({ width, content, top, ground, branches, projects, stud
     clump(middle - r * 0.35, crownY - r * 0.2, r * 0.85, random, middle, 0.2, pace) +
     clump(middle + r * 0.42, crownY - r * 0.48, r * 0.86, random, middle, 0.3, pace)
 
-  return `<g id="root-wood">${roots}</g>${limbs}${trunk}${golden}${drawShoots(middle, top, projects, phone, randomFrom(9))}<g id="crown"><g class="limb" style="transform-origin:${n(middle)}px ${n(top + r * 1.5)}px">${forks}</g><g class="sway" style="transform-origin:${n(middle)}px ${n(crownY + r)}px">${crown}</g></g>`
+  return `<g id="root-wood">${roots}</g>${limbs}${trunk}${drawShoots(middle, top, projects, phone, randomFrom(9))}<g id="crown"><g class="limb" style="transform-origin:${n(middle)}px ${n(top + r * 1.5)}px">${forks}</g><g class="sway" style="transform-origin:${n(middle)}px ${n(crownY + r)}px">${crown}</g></g>`
 }

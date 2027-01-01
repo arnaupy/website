@@ -144,7 +144,7 @@ footer a { padding-block: 8px; }
 
 /* The moving parts of the drawing (src/tree) */
 .puff { transform-box: fill-box; transform-origin: center; }
-.fall, #tip { opacity: 0; }
+.fall { opacity: 0; }
 .sway { animation: sway 6s ease-in-out infinite alternate; }
 @keyframes sway { from { transform: rotate(-1deg); } to { transform: rotate(1.1deg); } }
 
