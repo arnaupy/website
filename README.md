@@ -1,6 +1,16 @@
-# website
+# Website
 
 My personal home page, which also works as my CV: **[arnauperez.vercel.app](https://arnauperez.vercel.app)**
+
+[![Checks](https://img.shields.io/github/actions/workflow/status/arnaupy/website/ci.yml?branch=main&label=checks&labelColor=1a4447&color=38785c)](https://github.com/arnaupy/website/actions/workflows/ci.yml)
+[![TypeScript](https://img.shields.io/badge/TypeScript-1a4447?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![React](https://img.shields.io/badge/React-1a4447?logo=react&logoColor=white)](https://react.dev)
+[![TanStack Start](https://img.shields.io/badge/TanStack%20Start-1a4447?logo=tanstack&logoColor=white)](https://tanstack.com/start)
+[![Vite](https://img.shields.io/badge/Vite-1a4447?logo=vite&logoColor=white)](https://vite.dev)
+[![Vercel](https://img.shields.io/badge/Vercel-1a4447?logo=vercel&logoColor=white)](https://vercel.com)
+[![Resend](https://img.shields.io/badge/Resend-1a4447?logo=resend&logoColor=white)](https://resend.com)
+[![Biome](https://img.shields.io/badge/Biome-1a4447?logo=biome&logoColor=white)](https://biomejs.dev)
+[![Playwright](https://img.shields.io/badge/Playwright-1a4447)](https://playwright.dev)
 
 <a href="https://arnauperez.vercel.app">
   <picture>
