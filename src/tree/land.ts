@@ -92,6 +92,9 @@ function cabin(x: number, y: number) {
   return `<g transform="translate(${n(x)} ${n(y)})"><path d="M-17,0V-15H17V0Z" fill="var(--land5)"/><path d="M-23,-13 0,-31 23,-13Z" fill="var(--land4)"/><path d="M0,-31 23,-13H4Z" fill="var(--land5)"/><path d="M9,-25v-11h5v15Z" fill="var(--land5)"/><path d="M-10,-11h7v7h-7ZM4,-11h7v7H4Z" fill="var(--window)"/></g>`
 }
 
+/** How high the highest mountain is. */
+export const mountains = (width: number) => (width < 700 ? 315 : Math.min(660, Math.max(430, width * 0.36)))
+
 export type Box = { left: number; right: number; top: number; bottom: number }
 
 /** `ground` is the height on the page where the earth begins, and `deep` where it gets darker. No star goes inside `texts`, where it looks like an accent, and no mountain reaches them. */
@@ -109,7 +112,7 @@ export function drawLand(width: number, height: number, ground: number, deep: nu
   // A phone sees only the right half of the landscape: all of it would be too narrow for such high mountains
   const wide = phone ? 900 : Math.max(width, 1000)
   const left = phone ? -470 : (width - wide) / 2
-  const tall = phone ? 315 : Math.min(660, Math.max(430, width * 0.36))
+  const tall = mountains(width)
   // The shade on the mountains is lost in the mist below
   defs += `<linearGradient id="shade" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${n(ground - tall * 0.85)}" y2="${n(ground - tall * 0.25)}"><stop stop-color="var(--land2)"/><stop offset="1" stop-color="var(--land2)" stop-opacity="0"/></linearGradient>`
   const onPage = (points: Point[]) => points.map(([x, y]): Point => [left + x * wide, ground - y * tall])

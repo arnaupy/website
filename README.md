@@ -65,7 +65,8 @@ It works without any configuration, except the list of projects and the contact 
 | `src/skills.ts`, `src/links.ts` | The tools in the CV, and the links and logos |
 | `src/routes/{-$lang}/` | The pages. `{-$lang}` is the optional language in the address |
 | `src/tree/` | The landscape and the tree, and how they grow |
-| `src/server/` | The projects pinned on GitHub, and the contact form |
+| `src/sky/` | The constellations over the city of each visitor, by night |
+| `src/server/` | The projects pinned on GitHub, the contact form, and where a visitor is |
 | `src/styles.css` | Sizes and colours, by day and by night |
 
 - **Add a language:** copy `src/texts/en.ts`, translate it, add it to `src/texts/index.ts` and run `npm run pdf`.
@@ -82,4 +83,4 @@ To publish, open a pull request from `develop` to `main` and merge it with a mer
 
 ## License
 
-The code has the MIT license. My photo, texts, drawings and the screenshots are not included: see [LICENSE](LICENSE). The logos in `public/logos` belong to their universities.
+The code has the MIT license. My photo, texts, drawings and the screenshots are not included: see [LICENSE](LICENSE). The logos in `public/logos` belong to their universities. The stars come from [d3-celestial](https://github.com/ofrohn/d3-celestial), with its own [license](src/sky/LICENSE-stars.txt).

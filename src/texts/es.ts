@@ -9,6 +9,7 @@ export const es: Texts = {
   write: 'Escríbeme',
   seeCv: 'Ver mi CV',
   more: 'Más sobre mí',
+  sky: 'El cielo de esta noche en',
 
   experience: 'Experiencia',
   jobs: [

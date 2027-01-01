@@ -9,6 +9,7 @@ export const ca: Texts = {
   write: 'Escriu-me',
   seeCv: 'Veure el meu CV',
   more: 'Més sobre mi',
+  sky: 'El cel d’aquesta nit a',
 
   experience: 'Experiència',
   jobs: [

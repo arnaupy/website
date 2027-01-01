@@ -1,6 +1,6 @@
 // The home page. The texts are normal HTML, and growTree draws the landscape and the tree behind them.
 import { createFileRoute } from '@tanstack/react-router'
-import { type CSSProperties, useEffect, useRef } from 'react'
+import { type CSSProperties, type MouseEvent, useEffect, useRef } from 'react'
 import { ContactForm } from '../../contact-form.tsx'
 import { headOf } from '../../head.ts'
 import { EMAIL, GITHUB, PAPER, STUDY_LOGOS } from '../../links.ts'
@@ -9,6 +9,7 @@ import { getProjects } from '../../server/projects.ts'
 import { PAPER_JOB } from '../../skills.ts'
 import { Social } from '../../social.tsx'
 import { pathOf } from '../../texts/index.ts'
+import { startTour } from '../../tour.ts'
 import { growTree } from '../../tree/growth.ts'
 
 export const Route = createFileRoute('/{-$lang}/')({
@@ -16,6 +17,14 @@ export const Route = createFileRoute('/{-$lang}/')({
   head: ({ match: { context } }) => headOf(context.lang, '', context.texts.title, context.texts.intro),
   component: Home,
 })
+
+/** The page goes down by itself. With the keyboard, or for who does not want movement, the link only goes to the projects. */
+function tour(event: MouseEvent) {
+  const keyboard = event.detail === 0
+  if (keyboard || event.ctrlKey || event.metaKey || event.shiftKey || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  event.preventDefault()
+  startTour(document.querySelector<HTMLElement>('#projects')!.offsetTop - 60)
+}
 
 function Home() {
   const { lang, texts } = Route.useRouteContext()
@@ -26,6 +35,7 @@ function Home() {
   return (
     <div className="home" ref={page}>
       <svg id="land" aria-hidden="true" />
+      <svg id="stars" data-title={texts.sky} aria-hidden="true" />
       <svg id="wood" aria-hidden="true" />
       <main>
         <Nav lang={lang} page="" />
@@ -46,7 +56,8 @@ function Home() {
             </div>
             <img className="face" src="/photo.png" alt={texts.photo} width={288} height={288} />
           </section>
-          <a className="more" href="#projects">
+          {/* biome-ignore lint/a11y/useValidAnchor: it is a real link, which also works without JavaScript */}
+          <a className="more" href="#projects" onClick={tour}>
             {texts.more}
             <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
               <path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
