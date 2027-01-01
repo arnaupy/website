@@ -3,11 +3,12 @@ import { createServerFn } from '@tanstack/react-start'
 import { setResponseStatus } from '@tanstack/react-start/server'
 import { GITHUB_USER } from '../links.ts'
 
-export type Project = { name: string; description: string; url: string }
+type Language = { name: string; color: string | null }
+export type Project = { name: string; description: string; url: string; language: Language | null }
 
 // GitHub's newer API (GraphQL): the question says which fields we want. The older one does not know what is pinned.
-const QUESTION = `{ user(login: "${GITHUB_USER}") { pinnedItems(first: 6, types: REPOSITORY) { nodes { ... on Repository { name description url isPrivate } } } } }`
-type Repository = { name: string; description: string | null; url: string; isPrivate: boolean }
+const QUESTION = `{ user(login: "${GITHUB_USER}") { pinnedItems(first: 6, types: REPOSITORY) { nodes { ... on Repository { name description url isPrivate primaryLanguage { name color } } } } } }`
+type Repository = { name: string; description: string | null; url: string; isPrivate: boolean; primaryLanguage: Language | null }
 type Answer = { data?: { user?: { pinnedItems: { nodes: Repository[] } } } }
 
 /** The projects, in the order of the profile. undefined if GitHub does not answer. */
@@ -24,7 +25,7 @@ export const getProjects = createServerFn().handler(async (): Promise<Project[] 
     // GraphQL answers 200 also when the question fails, but then without the data
     const user = ((await response.json()) as Answer).data?.user
     if (!user) throw new Error('GitHub answered without the pinned repositories')
-    return user.pinnedItems.nodes.filter((r) => !r.isPrivate).map((r) => ({ name: r.name, description: r.description?.trim() ?? '', url: r.url }))
+    return user.pinnedItems.nodes.filter((r) => !r.isPrivate).map((r) => ({ name: r.name, description: r.description?.trim() ?? '', url: r.url, language: r.primaryLanguage }))
   } catch (error) {
     console.error('The list of projects failed:', error)
     // With an error status, Vercel keeps showing its last good copy of the page

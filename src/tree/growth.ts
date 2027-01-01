@@ -13,6 +13,7 @@ const FADE: Keyframe[] = [{ opacity: 0 }, { opacity: 1 }]
 const KINDS: { select: string; frames: Keyframe[]; lasts: number; start?: number }[] = [
   { select: '.limb', frames: [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], lasts: 700, start: 300 },
   { select: '.stem', frames: [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }], lasts: 1200, start: 0 },
+  { select: '.rise', frames: [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0% 0)' }], lasts: 900, start: 0 },
   { select: '.puff', frames: [{ transform: 'scale(0)' }, { transform: 'scale(1.12)', offset: 0.7 }, { transform: 'scale(1)' }], lasts: 600 },
   { select: '.leaf', frames: [{ transform: 'scale(0) rotate(-50deg)' }, { transform: 'scale(1) rotate(0deg)' }], lasts: 500 },
   { select: '.lamp', frames: FADE, lasts: 400, start: 900 },
@@ -51,6 +52,7 @@ export function growTree(page: HTMLElement) {
   const find = <T extends Element = HTMLElement>(selector: string) => page.querySelector<T>(selector)!
   const intro = find('.intro')
   const [land, wood, projects, tree, roots] = [find('#land'), find('#wood'), find('#projects'), find('#experience'), find('#roots')]
+  const [contact, contactTitle] = [find('#contact'), find('#contact h2')]
   const jobs = [...tree.querySelectorAll<HTMLElement>('li')]
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -75,7 +77,9 @@ export function growTree(page: HTMLElement) {
       const { left, right, top, bottom } = text.getBoundingClientRect()
       return { left, right, top: top - edge, bottom: bottom - edge }
     })
-    land.innerHTML = drawLand(width, page.clientHeight, ground, phone, texts)
+    // A few projects fit on the screen with the top of the tree, and grow from it. A long list comes one by one.
+    const upwards = !phone && trunkTop - projects.offsetTop < innerHeight * 0.75
+    land.innerHTML = drawLand(width, page.clientHeight, ground, contact.offsetTop, phone, texts)
     wood.innerHTML = drawWood({
       width,
       // 72 more than the texts: the branches reach a little further
@@ -83,15 +87,20 @@ export function growTree(page: HTMLElement) {
       top: trunkTop,
       ground,
       branches,
-      // A shoot ends under the text of its project, or beside its name on a phone
-      projects: shoots.map(({ offsetLeft, offsetTop, offsetWidth, offsetHeight }) => {
-        const y = projects.offsetTop + offsetTop
-        return phone ? [offsetLeft - 8, y + 21] : [offsetLeft + offsetWidth / 2, y + offsetHeight + 12]
+      // A twig ends beside the name of its project
+      projects: shoots.map((project) => {
+        const name = project.querySelector('a')!
+        const left = project.offsetLeft + name.offsetLeft
+        const y = projects.offsetTop + project.offsetTop + name.offsetTop + name.offsetHeight / 2
+        if (phone) return [left - 8, y]
+        return [left > width / 2 ? left - 34 : left + name.offsetWidth + 34, y]
       }),
+      upwards,
       studies: [...roots.querySelectorAll('li')].map((study) => {
         const y = ground + study.offsetTop
         return phone ? [study.offsetLeft + study.clientLeft - 8, y + 12] : [study.offsetLeft + study.offsetWidth / 2, y - 12]
       }),
+      lamp: contact.offsetTop + contactTitle.offsetTop - (phone ? 16 : 4),
       phone,
     })
     if (calm) return // the whole tree, without movement
@@ -113,9 +122,8 @@ export function growTree(page: HTMLElement) {
     const drawings = wood.querySelectorAll('.shoot')
     shoots.forEach((project, i) => {
       const y = projects.offsetTop + project.offsetTop
-      // On a phone the tree is under the list, so every project waits only for itself
-      const start = phone ? y : Math.min(trunkTop, y + project.offsetHeight + 160)
-      parts.push({ y: Math.max(afterIntro, start), time: -1, animations: [...prepareAll(drawings[i]!), prepare(project, RISE, 550, phone ? 300 : 900)] })
+      const start = upwards ? trunkTop - 120 + (shoots.length - 1 - i) * 30 : y + (phone ? 0 : 100)
+      parts.push({ y: Math.max(afterIntro, start), time: -1, animations: [...prepareAll(drawings[i]!), prepare(project, RISE, 550, phone ? 300 : 500)] })
     })
     parts.push({
       y: ground - 120, // near where the first root leaves the trunk
@@ -126,6 +134,7 @@ export function growTree(page: HTMLElement) {
         ...[...roots.querySelectorAll('li')].map((text, k) => prepare(text, RISE, 550, 1100 + k * 300)),
       ],
     })
+    parts.push({ y: contact.offsetTop - 130, time: -1, animations: prepareAll(find('#deepest')) })
     place()
   }
 

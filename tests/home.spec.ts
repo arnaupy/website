@@ -33,7 +33,7 @@ for (const lang of LANGUAGES) {
     await page.evaluate(() => {
       const list = document.querySelector('#projects ul')!
       while (list.children.length < 6) list.append(list.children[0]!.cloneNode(true))
-      for (const text of list.querySelectorAll('span')) text.textContent = 'Stop nodding along to AI. /teach makes it question you until you can explain it yourself. For Claude Code, Codex, Cursor and more.'
+      for (const text of list.querySelectorAll('p:not(.language)')) text.textContent = 'Stop nodding along to AI. /teach makes it question you until you can explain it yourself. For Claude Code, Codex, Cursor and more.'
     })
     await expect(page.locator('#wood .shoot')).toHaveCount(6)
     const touching = await page.evaluate(() => {
@@ -126,6 +126,7 @@ test('the projects are the ones pinned on GitHub, never a private one', async ({
   await page.goto('/')
   await expect(page.locator('#projects li a')).toHaveText(['first', 'without-description'])
   await expect(page.getByText('About first')).toBeVisible()
+  await expect(page.locator('#projects .language')).toHaveText(['Python'])
 })
 
 test('if GitHub fails, the page still works and its status asks Vercel to keep the last copy', async ({ page }) => {

@@ -94,8 +94,8 @@ function cabin(x: number, y: number) {
 
 export type Box = { left: number; right: number; top: number; bottom: number }
 
-/** `ground` is the height on the page where the earth begins. No star goes inside `texts`, where it looks like an accent, and no mountain reaches them. */
-export function drawLand(width: number, height: number, ground: number, phone: boolean, texts: Box[]) {
+/** `ground` is the height on the page where the earth begins, and `deep` where it gets darker. No star goes inside `texts`, where it looks like an accent, and no mountain reaches them. */
+export function drawLand(width: number, height: number, ground: number, deep: number, phone: boolean, texts: Box[]) {
   const random = randomFrom(77)
   const sky = ground - 60
   let defs = '<linearGradient id="sky" x2="0" y2="1"><stop stop-color="var(--sky0)"/><stop offset="1" stop-color="var(--sky1)"/></linearGradient>'
@@ -158,5 +158,24 @@ export function drawLand(width: number, height: number, ground: number, phone: b
     }
     if (home) svg += cabin(width * home, heightAt(points, width * home) + 5)
   })
+  // Deep earth behind the contact form, stones at the sides, and rock where the page ends
+  const under = (line: Point[], rough: number, color: string) => {
+    const points = broken(line.map(([x, y]): Point => [x * width, y]), rough, random)
+    svg += `<path d="M${path(points)} ${n(points.at(-1)![0])},${height + 20} ${n(points[0]![0])},${height + 20}Z" fill="var(--${color})"/>`
+  }
+  under([[-0.05, deep - 20], [0.12, deep + 14], [0.3, deep - 6], [0.47, deep + 22], [0.66, deep + 2], [0.85, deep + 24], [1.05, deep - 16]], 0.12, 'deep0')
+  const side = (width - 1080) / 2 - 30
+  const stone = (x: number, y: number, size: number) => {
+    const corners = Array.from({ length: 7 }, (_, k): Point => {
+      const turn = ((k + random() * 0.5) / 7) * 2 * Math.PI
+      return [x + Math.cos(turn) * size * (0.8 + random() * 0.3), y + Math.sin(turn) * size * (0.5 + random() * 0.2)]
+    })
+    return `M${path(corners)}Z`
+  }
+  let stones = ''
+  if (side > 60)
+    for (let y = deep + 70; y < height - 90; y += 55 + random() * 60) stones += stone(random() > 0.5 ? random() * side : width - random() * side, y, 7 + random() ** 2 * 26)
+  svg += `<path d="${stones}" fill="var(--land5)"/>`
+  under([[-0.05, height - 104], [0.06, height - 88], [0.13, height - 52], [0.3, height - 40], [0.52, height - 30], [0.7, height - 44], [0.84, height - 58], [0.92, height - 96], [1.05, height - 112]], 0.2, 'deep1')
   return `<defs>${defs}</defs>${svg}`
 }

@@ -51,16 +51,27 @@ function Home() {
           </a>
         </div>
 
-        {/* Above the top of the tree: every project is a new shoot */}
+        {/* Above the top of the tree: a young stem with a twig for every project */}
         <section id="projects">
           <h2>{texts.projects}</h2>
           {projects ? (
             <ul>
               {projects.map((project) => (
                 <li key={project.name}>
-                  <a href={project.url}>{project.name}</a>
+                  <a href={project.url}>
+                    {project.name}
+                    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                      <path d="M4 12 12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </a>
                   {/* The descriptions come from GitHub, always in English */}
-                  <span lang="en">{project.description}</span>
+                  <p lang="en">{project.description}</p>
+                  {project.language && (
+                    <p className="language">
+                      <i style={{ background: project.language.color ?? 'currentColor' }} />
+                      {project.language.name}
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>
@@ -104,20 +115,20 @@ function Home() {
           <section id="contact">
             <div>
               <h2>{texts.contact.title}</h2>
-              <p>
-                {texts.contact.intro} <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+              <p>{texts.contact.intro}</p>
+              <a className="email" href={`mailto:${EMAIL}`}>
+                {EMAIL}
+              </a>
+              <p className="social">
+                <a href={LINKEDIN}>LinkedIn</a>
+                <a href={GITHUB}>GitHub</a>
+                <a href={X}>X</a>
               </p>
-              <p>{texts.contact.privacy}</p>
             </div>
             <ContactForm texts={texts.contact} />
           </section>
         </div>
       </main>
-      <footer>
-        <a href={LINKEDIN}>LinkedIn</a>
-        <a href={X}>X</a>
-        <a href={GITHUB}>GitHub</a>
-      </footer>
     </div>
   )
 }

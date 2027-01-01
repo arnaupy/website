@@ -17,12 +17,15 @@ test('a message arrives in my email', async ({ page }, { project, repeatEachInde
   const email = `visitor-${project.name}-${repeatEachIndex}@example.com`
   await write(page, email)
   await expect(page.getByText(texts.sent)).toBeVisible()
+  await expect(page.getByRole('status')).toBeFocused()
+  await expect(page.getByLabel(texts.message)).toBeHidden()
   expect(await sentBy(page, email)).toMatchObject([{ to: 'arnau.prz01@gmail.com', text: 'Hello\nfrom a test' }])
 })
 
 test('if it cannot be sent, the page says so and keeps the message', async ({ page }) => {
   await write(page, 'fail@example.com')
   await expect(page.getByText(texts.failed)).toBeVisible()
+  await expect(page.getByRole('status').getByRole('link')).toHaveAttribute('href', 'mailto:arnau.prz01@gmail.com')
   await expect(page.getByLabel(texts.message)).toHaveValue('Hello\nfrom a test')
 })
 

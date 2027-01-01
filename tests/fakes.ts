@@ -3,8 +3,8 @@ import { createServer } from 'node:http'
 import { text } from 'node:stream/consumers'
 import { FAKES } from './settings.ts'
 
-const repository = (name: string, more = {}) => ({ name, description: `About ${name}`, url: `https://github.com/arnaupy/${name}`, isPrivate: false, ...more })
-const PINNED = [repository('first'), repository('secret', { isPrivate: true }), repository('without-description', { description: null })]
+const repository = (name: string, more = {}) => ({ name, description: `About ${name}`, url: `https://github.com/arnaupy/${name}`, isPrivate: false, primaryLanguage: { name: 'Python', color: '#3572A5' }, ...more })
+const PINNED = [repository('first'), repository('secret', { isPrivate: true }), repository('without-description', { description: null, primaryLanguage: null })]
 
 const sent: { reply_to: string }[] = []
 
