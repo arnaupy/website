@@ -1,10 +1,10 @@
-# GitHub's computers check every pull request and every change on main.
+# GitHub's computers check every pull request and every change on develop and main.
 name: CI
 
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [develop, main]
 
 permissions:
   contents: read
