@@ -142,7 +142,7 @@ test('day and night: it follows the device, and the button is remembered', async
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/')
   const background = page.locator('html')
-  await expect(background).toHaveCSS('background-color', 'rgb(13, 31, 43)')
+  await expect(background).toHaveCSS('background-color', 'rgb(4, 7, 7)')
   await page.getByRole('button', { name: TEXTS.en.nav.mode }).click()
   await expect(background).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   await page.goto('/cv')
