@@ -71,17 +71,20 @@ test('the tree grows when scrolling down and folds back when scrolling up', asyn
   await expect(page.locator('#roots li').last()).toHaveCSS('opacity', '1')
 })
 
-test('the first screen is black, and fades out while the tree appears', async ({ page }) => {
+test('the first screen is black by night and white by day, and fades out while the tree appears', async ({ page }) => {
+  const intro = page.locator('.intro')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/')
+  await expect(intro).toHaveCSS('background-color', 'rgb(4, 7, 7)')
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/')
-  const intro = page.locator('.intro')
   const name = page.locator('.hero')
   const crown = page.locator('#crown .puff').last()
-  await expect(intro).toHaveCSS('background-color', 'rgb(4, 7, 7)')
+  await expect(intro).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   await expect(crown).toHaveCSS('transform', 'matrix(0, 0, 0, 0, 0, 0)')
   await page.getByRole('link', { name: TEXTS.en.more }).click()
   await expect(name).toHaveCSS('opacity', '0')
-  await expect(intro).toHaveCSS('background-color', 'rgba(4, 7, 7, 0)')
+  await expect(intro).toHaveCSS('background-color', 'rgba(255, 255, 255, 0)')
   await expect(crown).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)')
   await expect(page.locator('#projects li').first()).toHaveCSS('opacity', '1')
   // Somebody who comes back with the keyboard sees where they are

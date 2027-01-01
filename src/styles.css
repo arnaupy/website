@@ -77,11 +77,11 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 5px; 
 .home > svg { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
 .home section, footer { position: relative; padding-inline: var(--side); }
 
-/* The first screen: black by day and by night, with the texts on the left and the photo on the right */
-.intro { --ink: #edf3e8; --when: #a8dfb0; position: relative; z-index: 1; display: flex; flex-direction: column; min-height: max(560px, 100svh); padding: 14px var(--side) 22px; background: rgb(4 7 7 / var(--veil, 1)); color: var(--ink); }
+/* The first screen: white by day and black by night, with the texts on the left and the photo on the right */
+.intro { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: max(560px, 100svh); padding: 14px var(--side) 22px; background: light-dark(rgb(255 255 255 / var(--veil, 1)), rgb(4 7 7 / var(--veil, 1))); }
 .intro > * { opacity: var(--shown, 1); }
 /* With the tree moving, it stays in place while it fades. growth.ts writes --shown (how much its texts are seen),
-   --veil (how much the black covers) and --stick (for screens lower than the texts). */
+   --veil (how much its background covers) and --stick (for screens lower than the texts). */
 .grows .intro { position: sticky; top: var(--stick, 0); }
 .home .hero { display: grid; grid-template-columns: 1fr auto; flex: 1; align-items: center; gap: 48px; padding: 24px 0; }
 .hero h1 { font-size: 80px; }

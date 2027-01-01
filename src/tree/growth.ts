@@ -141,7 +141,7 @@ export function growTree(page: HTMLElement) {
       part.time = time
       for (const animation of part.animations) animation.currentTime = time
     }
-    // The first screen: its texts go first and then the black, so they never mix with the texts of the tree
+    // The first screen: its texts go first and then its background, so they never mix with the texts of the tree
     const hidden = Math.max(0, intro.offsetHeight - innerHeight) // what does not fit on a low screen can be read first
     const screens = (current - innerHeight - hidden) / innerHeight // how many screens of scroll
     intro.style.setProperty('--stick', `${-hidden}px`)
