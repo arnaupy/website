@@ -20,7 +20,7 @@ export const en = {
       when: 'December 2026 to now',
       role: 'Founding Head of AI & Infrastructure',
       company: 'Eleva AI',
-      summary: 'I lead the AI and the cloud behind our agents for shopping centres, airports and stadiums.',
+      summary: 'I lead AI and infrastructure for our agents in shopping centres, airports and stadiums. I am also the technical owner for our clients, from presale to production.',
       about: 'Eleva AI is building the Agent OS for physical venues: the AI layer that powers visitor experience, marketing, operations and asset management for shopping centres, retail spaces, airports and stadiums.',
       lead: 'I lead AI and infrastructure, and I am the technical owner for our current clients.',
       did: [
@@ -36,7 +36,7 @@ export const en = {
       when: 'July to December 2026',
       role: 'Founding AI Engineer',
       company: 'Eleva AI',
-      summary: 'I built the platform everything runs on.',
+      summary: 'I built the platform behind every venue: its core, the suite where venue teams manage it, and the visitor assistant that thousands of people use every day.',
       about: '',
       lead: 'I built the platform everything runs on.',
       did: [
@@ -51,7 +51,7 @@ export const en = {
       when: 'May 2025 to July 2026',
       role: 'Lead AI Engineer',
       company: 'Applus+ IDIADA',
-      summary: 'I led the team behind an AI assistant and an automation platform.',
+      summary: 'I led the team that built an AI assistant that answers in real time, and a platform that automates business processes with AI.',
       about: 'Applus+ IDIADA is a global leader in engineering, testing and homologation for the automotive industry.',
       lead: 'I led the team building an AI assistant and an AI automation platform for the organization.',
       did: [
@@ -65,7 +65,7 @@ export const en = {
       when: 'March 2024 to May 2025',
       role: 'AI Engineer',
       company: 'Applus+ IDIADA',
-      summary: 'I built document search with language models and published a paper on it.',
+      summary: 'I built systems that read and search large sets of documents with language models, and published a paper on how to split them by their structure.',
       about: '',
       lead: 'I built document processing and document search with language models.',
       did: [

@@ -2,9 +2,12 @@
 // Without JavaScript the texts are still on the page: this file only adds to it.
 import type { Place } from '../sky/sky.ts'
 import { type Box, drawLand, mountains } from './land.ts'
+import { startSquirrel } from './squirrel.ts'
 import { drawWood } from './wood.ts'
 
 const LONGEST = 2450 // milliseconds that one part needs to grow whole. The scroll moves along them.
+
+const SOFT = 'cubic-bezier(0.35, 0, 0.2, 1)' // begins and ends slowly
 
 const RISE: Keyframe[] = [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }]
 const FADE: Keyframe[] = [{ opacity: 0 }, { opacity: 1 }]
@@ -14,8 +17,8 @@ const FADE: Keyframe[] = [{ opacity: 0 }, { opacity: 1 }]
 const KINDS: { select: string; frames: Keyframe[]; lasts: number; start?: number }[] = [
   { select: '.limb', frames: [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], lasts: 700, start: 300 },
   { select: '.stem', frames: [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }], lasts: 1200, start: 0 },
-  { select: '.puff', frames: [{ transform: 'scale(0)' }, { transform: 'scale(1.12)', offset: 0.7 }, { transform: 'scale(1)' }], lasts: 600 },
-  { select: '.leaf', frames: [{ transform: 'scale(0) rotate(-50deg)' }, { transform: 'scale(1) rotate(0deg)' }], lasts: 500 },
+  { select: '.puff', frames: [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], lasts: 850 },
+  { select: '.leaf', frames: [{ transform: 'scale(0) rotate(-50deg)' }, { transform: 'scale(1) rotate(0deg)' }], lasts: 700 },
   { select: '.lamp', frames: FADE, lasts: 400, start: 900 },
   { select: '.glow', frames: FADE, lasts: 500, start: 1300 },
   // One leaf falls after the branch is whole, and is gone before it reaches the text
@@ -34,7 +37,7 @@ const KINDS: { select: string; frames: Keyframe[]; lasts: number; start?: number
 ]
 
 /** An animation that waits: we move its time by hand. */
-function prepare(element: Element, frames: Keyframe[], duration: number, delay: number, easing = 'ease-out') {
+function prepare(element: Element, frames: Keyframe[], duration: number, delay: number, easing = SOFT) {
   const animation = element.animate(frames, { duration, delay, fill: 'both', easing })
   animation.pause()
   return animation
@@ -61,12 +64,16 @@ export function growTree(page: HTMLElement) {
   // A part is whole after `step` pixels of scroll, or after its own `distance`
   let parts: { y: number; distance?: number; time: number; animations: Animation[]; drawing?: SVGElement; end?: number }[] = []
   let trunkTop = 0
+  let squirrel: ReturnType<typeof startSquirrel> | undefined
+  let lantern = 0 // where its way ends
   let busy: Box[] = [] // where a constellation would be over a text or behind the tree
   let figureBoxes: Box[] = []
   let sky: { place: Place; draw: typeof import('../sky/draw.ts').drawSky; figures: import('../sky/sky.ts').Figure[] } | undefined
   let step = 0 // pixels of scroll that one part needs
   let current = scrollY + innerHeight // the bottom of the screen, which follows the scroll with a little delay
   let frame = 0
+  let before = 0 // when the last one was
+  let pace = 0 // how fast `current` moves
   let stopped = false
 
   function draw() {
@@ -87,7 +94,7 @@ export function growTree(page: HTMLElement) {
       return { left, right, top: top - edge, bottom: bottom - edge }
     })
     land.innerHTML = drawLand(width, page.clientHeight, ground, contact.offsetTop, phone, texts)
-    wood.innerHTML = drawWood({
+    const { svg, trail, hole } = drawWood({
       width,
       // 72 more than the texts: the branches reach a little further
       content: Math.min(width, width - Number.parseFloat(column.paddingLeft) * 2 + 72),
@@ -109,6 +116,10 @@ export function growTree(page: HTMLElement) {
       lamp: contact.offsetTop + contactTitle.offsetTop - (phone ? 16 : 4),
       phone,
     })
+    wood.innerHTML = svg
+    squirrel?.stop()
+    squirrel = startSquirrel(find<SVGSVGElement>('#squirrel'), trail, hole, phone ? 0.74 : Math.min(1.15, width / 1000), calm)
+    lantern = trail.at(-1)![1]
     const inPage = (piece: SVGGraphicsElement): Box => {
       const { x, y, width: wide, height } = piece.getBBox()
       return { left: x, right: x + wide, top: y, bottom: y + height }
@@ -204,8 +215,8 @@ export function growTree(page: HTMLElement) {
         time: -1,
         // First its stars, and then the lines that join them
         animations: [
-          ...[...figure.querySelectorAll('.dots')].map((dots) => prepare(dots, FADE, 600, 0)),
-          ...[...figure.querySelectorAll('.line')].map((line) => prepare(line, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], 1100, 400)),
+          ...[...figure.querySelectorAll('.dots')].map((dots) => prepare(dots, FADE, 1200, 0, 'ease-in-out')),
+          ...[...figure.querySelectorAll('.line')].map((line) => prepare(line, [{ strokeDashoffset: 1, opacity: 0 }, { strokeDashoffset: 0, opacity: 1 }], 1700, 500, 'ease-in-out')),
           ...[...figure.querySelectorAll('.sign text')].map((text) => prepare(text, [{ opacity: 0 }, {}], 500, 1100)),
         ],
       })
@@ -246,6 +257,8 @@ export function growTree(page: HTMLElement) {
       part.time = time
       for (const animation of part.animations) animation.currentTime = time
     }
+    // The squirrel stays a little under the middle of the screen. At the end of the page it has to be at the lantern.
+    squirrel?.goTo(current - Math.min(innerHeight * 0.42, page.clientHeight - lantern - 12))
     // The first screen: its texts go first and then its background, so they never mix with the texts of the tree
     const hidden = Math.max(0, intro.offsetHeight - innerHeight) // what does not fit on a low screen can be read first
     const screens = (current - innerHeight - hidden) / innerHeight // how many screens of scroll
@@ -255,16 +268,26 @@ export function growTree(page: HTMLElement) {
     intro.style.pointerEvents = screens > 0.25 ? 'none' : ''
   }
 
-  function follow() {
+  function follow(now: number) {
     const target = scrollY + innerHeight
     const left = target - current
-    current = Math.abs(left) < 0.6 ? target : current + left * 0.16
+    // Like something on a spring: with each step of the wheel, the tree begins and ends its movement slowly.
+    // In small parts of the time, to be the same on every screen.
+    const seconds = Math.min(0.05, Math.max(0, now - before) / 1000)
+    before = now
+    for (let i = 0; i < 4; i++) {
+      pace += ((target - current) * 196 - pace * 28) * (seconds / 4)
+      current += pace * (seconds / 4)
+    }
+    if (Math.abs(left) < 0.3 && Math.abs(pace) < 5) [current, pace] = [target, 0]
     place()
     frame = current === target ? 0 : requestAnimationFrame(follow)
   }
   const wake = () => {
     // Nothing can move before the first drawing, which calls this again
-    if (!calm && !frame && parts.length) frame = requestAnimationFrame(follow)
+    if (calm || frame || !parts.length) return
+    before = performance.now()
+    frame = requestAnimationFrame(follow)
   }
 
   // With the Tab key somebody can come back to the links of the first screen: then it has to be seen
@@ -288,6 +311,7 @@ export function growTree(page: HTMLElement) {
 
   return () => {
     stopped = true
+    squirrel?.stop()
     resize.disconnect()
     removeEventListener('scroll', wake)
     removeEventListener('resize', wake)

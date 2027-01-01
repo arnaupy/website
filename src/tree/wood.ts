@@ -135,6 +135,16 @@ function timber({ at, size }: ReturnType<typeof way>, thick: number, color: stri
   return `${svg}<path fill="var(--${color})" d="M${left.join(' ')} ${right.join(' ')}Z"/>`
 }
 
+/** The left or upper edge of a piece of wood that goes down. */
+const outside = ({ at }: ReturnType<typeof way>, from: number, to: number, thick: number, flare: number) =>
+  Array.from({ length: 21 }, (_, i): Point => {
+    const t = from + ((to - from) * i) / 20
+    const [[x, y], [x1, y1]] = [at(t), at(t + 0.002)]
+    const length = Math.hypot(x1 - x, y1 - y) || 1
+    const half = thickness(thick, t, flare)
+    return [x - ((y1 - y) / length) * half, y + ((x1 - x) / length) * half]
+  })
+
 /** A thin line of light or bark that follows a piece of wood, sharp at both ends. `off` is its place, from one edge (-1) to the other (1). */
 function streak({ at }: ReturnType<typeof way>, thick: number, flare: number, [from, to]: readonly [number, number], off: number, wide: number, color: string) {
   const [one, other]: [string[], string[]] = [[], []]
@@ -198,7 +208,10 @@ function drawRoots(inside: (y: number, part: number) => Point, ground: number, s
   const deepest = (parent: Way, t: number, x: number) => {
     const from = parent.at(t)
     const wood = way(from, [x, lamp], [[from[0] + (from[0] - parent.at(t - 0.1)[0]) * 1.5, from[1] + 50], [x - 14, lamp - 60]], random, 0.03)
-    return `<g id="deepest"><g class="stem">${timber(wood, 3.6, phone ? 'bark1' : 'bark0', random, 0, -0.5)}</g>${lantern(x, lamp - 4, phone ? 44 : 62, phone ? 1.3 : 1.6)}</g>`
+    const scale = phone ? 1.3 : 1.6
+    const svg = `<g id="deepest"><g class="stem">${timber(wood, 3.6, phone ? 'bark1' : 'bark0', random, 0, -0.5)}</g>${lantern(x, lamp - 4, phone ? 44 : 62, scale)}</g>`
+    // The way of the squirrel: over this root, over the thin one, and to the roof of the lantern
+    return { svg, trail: [...outside(parent, 0.22, t, wide * (phone ? 0.6 : 0.42), thin), ...outside(wood, 0.06, 0.9, 3.6, -0.5), [x, lamp - 4 + 13 * scale] as Point] }
   }
 
   if (phone) {
@@ -215,7 +228,7 @@ function drawRoots(inside: (y: number, part: number) => Point, ground: number, s
       return timber(way(from, [x, y], [[from[0] + 2, y - 8], [from[0] + 10, y]], random), 3.5, 'bark1', random)
     })
     const svg = webs([far, near, main, short], 40) + paint(far, wide * 0.5, false, 2) + paint(short, wide * 0.36, true, 0) + arms.join('') + paint(near, wide * 0.42, false, 3) + paint(main, wide * 0.6, true, 0)
-    return [svg, deepest(main, 0.8, middle + 8)]
+    return { roots: svg, ...deepest(main, 0.8, middle + 8) }
   }
 
   const reach = studies.at(-1)![0] - middle
@@ -237,7 +250,7 @@ function drawRoots(inside: (y: number, part: number) => Point, ground: number, s
     shallow.map((wood, i) => paint(wood, wide * 0.34, i > 0, 4)).join('') +
     between.map((wood, i) => paint(wood, wide * 0.42, i > 0, 4)).join('') +
     main.map((wood) => paint(wood, wide * (Math.abs(wood.at(1)[0] - middle) < 9 ? 0.5 : 0.62), wood.at(1)[0] > middle + 9, 5)).join('')
-  return [svg, deepest(between[0]!, 0.66, middle - reach * 0.43)]
+  return { roots: svg, ...deepest(between[0]!, 0.66, middle - reach * 0.43) }
 }
 
 /**
@@ -325,18 +338,25 @@ export function drawWood({ width, content, top, ground, branches, projects, stud
     const half = (y + end) / 2
     grooves += `<path fill="var(--${part < lightEdge(half) ? 'bark2' : 'bark0'})" opacity=".75" d="M${inTrunk(y, part)}Q${inTrunk(half, part + wide + 0.05)} ${inTrunk(end, part + 0.04)}Q${inTrunk(half, part - wide + 0.05)} ${inTrunk(y, part)}Z"/>`
   }
-  // Two knots, where old branches were
-  for (const [height, part, size] of [[0.36, -0.4, 0.3], [0.7, 0.45, 0.26]] as const) {
-    const y = top + (ground - top) * height
-    const [x, r] = [trunkX(y) + trunkWidth(y) * part, trunkWidth(y) * size]
+  // A knot, where an old branch was
+  {
+    const y = top + (ground - top) * 0.36
+    const [x, r] = [trunkX(y) - trunkWidth(y) * 0.4, trunkWidth(y) * 0.3]
     grooves += `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(r)}" ry="${n(r * 1.6)}" fill="var(--bark2)"/><ellipse cx="${n(x + r * 0.15)}" cy="${n(y + r * 0.2)}" rx="${n(r * 0.55)}" ry="${n(r)}" fill="var(--bark0)"/>`
   }
+  // And a hollow, where the squirrel lives: a rim of bark around the dark
+  const holeY = top + (ground - top) * 0.7
+  const wideHere = trunkWidth(holeY)
+  const hole = { x: trunkX(holeY) + wideHere * 0.3, y: holeY, rx: wideHere * 0.42, ry: wideHere * 0.56 }
+  const ring = (more: number, color: string) => `<ellipse cx="${n(hole.x)}" cy="${n(hole.y)}" rx="${n(hole.rx + more)}" ry="${n(hole.ry + more * 1.3)}" fill="${color}"/>`
+  grooves += ring(phone ? 2 : 3.4, 'var(--bark2)') + ring(phone ? 1.2 : 2, 'var(--bark1)') + ring(0, '#130d0b')
 
   const trunk =
     `<path fill="var(--bark0)" d="M${ys.map((y) => inTrunk(y, -1)).join(' ')} ${rightSide}Z"/>` +
     `<path fill="var(--bark1)" d="M${ys.map((y) => inTrunk(y, lightEdge(y))).join(' ')} ${rightSide}Z"/>` +
     grooves
-  const [roots, deepest] = drawRoots((y, part) => [trunkX(y) + trunkWidth(y) * part, y], ground, studies, lamp, phone, randomFrom(12))
+  const inside = (y: number, part: number): Point => [trunkX(y) + trunkWidth(y) * part, y]
+  const { roots, svg: deepest, trail: down } = drawRoots(inside, ground, studies, lamp, phone, randomFrom(12))
 
   const limbs = branches
     .map((y, i) => {
@@ -405,5 +425,8 @@ export function drawWood({ width, content, top, ground, branches, projects, stud
 
   // Over the ground the roots are part of the trunk, so that piece is always there. Only what is under the ground grows (growth.ts).
   const foot = `<clipPath id="over-ground"><rect width="${n(width)}" height="${n(ground)}"/></clipPath><use id="foot" href="#root-shapes" clip-path="url(#over-ground)"/>`
-  return `${LIGHT}${limbs}${trunk}${foot}<g id="root-wood"><g id="root-shapes">${roots}</g></g>${deepest}${drawShoots(middle, top, projects, phone, randomFrom(9))}<g id="crown"><g class="limb" style="transform-origin:${n(middle)}px ${n(top + r * 1.5)}px">${forks}</g><g class="sway" style="transform-origin:${n(middle)}px ${n(crownY + r)}px">${crown}</g></g>`
+  // The squirrel goes around the trunk to its left edge, and down to the roots
+  const trail: Point[] = [[hole.x, hole.y], ...ys.filter((y) => y > hole.y + (phone ? 60 : 96) && y < ground - 110).map((y) => inside(y, -1)), ...down]
+  const svg = `${LIGHT}${limbs}${trunk}${foot}<g id="root-wood"><g id="root-shapes">${roots}</g></g>${deepest}${drawShoots(middle, top, projects, phone, randomFrom(9))}<g id="crown"><g class="limb" style="transform-origin:${n(middle)}px ${n(top + r * 1.5)}px">${forks}</g><g class="sway" style="transform-origin:${n(middle)}px ${n(crownY + r)}px">${crown}</g></g>`
+  return { svg, trail, hole }
 }
