@@ -1,6 +1,6 @@
 # website
 
-My personal home page, which also works as my CV. My experience is a tree that grows as you scroll down.
+My personal home page, which also works as my CV: **[arnauperez.vercel.app](https://arnauperez.vercel.app)**. My experience is a tree that grows as you scroll down.
 
 Made with TypeScript, React and [TanStack Start](https://tanstack.com/start), and hosted on Vercel.
 
