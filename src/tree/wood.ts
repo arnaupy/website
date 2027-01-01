@@ -55,9 +55,9 @@ function clump(x: number, y: number, r: number, random: Random, from: number, st
   SHADES.forEach(([dx, dy, scale, color], layer) => {
     for (const [px, py, pr] of puffs) {
       const [cx, cy, radius] = [px + r * dx, py + r * dy, pr * scale]
-      // Two leaves break the round edge
+      // Some leaves break the round edge. The light ones of the crown are the biggest, and need more.
       let shape = circleShape(cx, cy, radius)
-      for (let k = 0; k < 2; k++) {
+      for (let k = 0; k < (layer === 2 && r > 40 ? 6 : 2); k++) {
         const angle = random() * 2 * Math.PI
         shape += leafShape(cx + Math.cos(angle) * radius * 0.8, cy + Math.sin(angle) * radius * 0.8, angle + random() * 1.4 - 0.7, size * (0.7 + random() * 0.4))
       }
@@ -67,9 +67,9 @@ function clump(x: number, y: number, r: number, random: Random, from: number, st
   return svg
 }
 
-const lantern = (x: number, y: number) =>
+const lantern = (x: number, y: number, glow: number) =>
   `<g class="lamp"><path d="M${n(x)},${n(y)}v12" stroke="var(--bark1)" stroke-width="1.5"/><path d="M${n(x - 7)},${n(y + 14)}h14l-2,17h-10Z" fill="var(--lamp)"/><path d="M${n(x - 9)},${n(y + 14)}l9,-5 9,5Z" fill="var(--bark1)"/></g>` +
-  `<g class="glow"><circle cx="${n(x)}" cy="${n(y + 22)}" r="30" fill="#f5c760" opacity=".12"/><circle cx="${n(x)}" cy="${n(y + 22)}" r="17" fill="#f5c760" opacity=".2"/><path d="M${n(x - 5)},${n(y + 16)}h10l-1.5,13h-7Z" fill="#ffdf8a"/></g>`
+  `<g class="glow"><circle cx="${n(x)}" cy="${n(y + 22)}" r="${glow}" fill="#f5c760" opacity=".12"/><circle cx="${n(x)}" cy="${n(y + 22)}" r="${n(glow * 0.58)}" fill="#f5c760" opacity=".2"/><path d="M${n(x - 5)},${n(y + 16)}h10l-1.5,13h-7Z" fill="#ffdf8a"/></g>`
 
 /** The way of a root or a branch from a to b. It bends, and wanders a little. `at` says where it is, from 0 (the beginning) to 1. */
 function way(a: Point, b: Point, bend: [Point, Point], random: Random, wild = 0.018) {
@@ -212,7 +212,7 @@ function drawShoots(middle: number, top: number, projects: Point[], phone: boole
       if (phone) {
         // A stem beside the texts, in pieces: each one goes from its project to the next, and the last one to the tree
         const end = projects[i + 1]?.[1] ?? top
-        svg += `<path class="stem" fill="var(--leaf1)" d="M${n(middle - 1.5)},${n(y + 6)}h3L${n(middle + 2.5)},${n(end + 8)}h-5Z"/>`
+        svg += `<path class="stem" fill="var(--leaf1)" d="M${n(middle - 2)},${n(y + 6)}h4V${n(end + 8)}h-4Z"/>`
       }
       // The projects of the upper row are far from the tree, and only get the tip of a shoot
       const fromTree = y > lastRow - 40
@@ -329,10 +329,11 @@ export function drawWood({ width, content, top, ground, branches, projects, stud
         leaves += leaf(...branch.at(part), angle, 10 + random() * 5, 1 + (k % 2), 0.55 + part * 0.45)
       }
       for (const [part, up, r] of [end, ...boughs.map(([, ...leaves]) => leaves)]) leaves += clump(along(part), y - up * lift, r * size, random, x, 0.55, 0.75 / reach)
-      const hook = branch.at(0.24)
+      const hang = phone ? 0.15 : 0.22 // near the trunk, away from the date of the job
+      const hook = branch.at(hang)
 
       const falling = leaf(Math.min(width - 14, Math.max(4, along(1.12))), y + 6, 30, 11, 2, 0, 'fall')
-      return `<g class="branch">${limb}${lantern(hook[0], hook[1] + thickness(thick, 0.24) - 1)}<g class="sway" style="transform-origin:${n(along(0.3))}px ${n(y + 24)}px;animation-delay:${-i * 1.7}s">${leaves}</g>${falling}</g>`
+      return `<g class="branch">${limb}${lantern(hook[0], hook[1] + thickness(thick, hang) - 1, phone ? 20 : 25)}<g class="sway" style="transform-origin:${n(along(0.3))}px ${n(y + 24)}px;animation-delay:${-i * 1.7}s">${leaves}</g>${falling}</g>`
     })
     .join('')
 

@@ -121,7 +121,8 @@ export function growTree(page: HTMLElement) {
       y: ground - 90, // where the first root leaves the trunk
       time: -1,
       animations: [
-        prepare(find('#root-wood'), [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }], 1500, 0),
+        // They spread from the trunk
+        prepare(find('#root-wood'), [{ clipPath: 'circle(0% at 50% 10%)' }, { clipPath: 'circle(125% at 50% 10%)' }], 1500, 0),
         ...[...roots.querySelectorAll('li')].map((text, k) => prepare(text, RISE, 550, 1100 + k * 300)),
       ],
     })
@@ -145,7 +146,7 @@ export function growTree(page: HTMLElement) {
     const screens = (current - innerHeight - hidden) / innerHeight // how many screens of scroll
     intro.style.setProperty('--stick', `${-hidden}px`)
     intro.style.setProperty('--shown', `${1 - limit((screens - 0.05) / 0.27, 0, 1)}`)
-    intro.style.setProperty('--veil', `${1 - limit((screens - 0.15) / 0.4, 0, 1)}`)
+    intro.style.setProperty('--veil', `${1 - limit((screens - 0.15) / 0.28, 0, 1)}`)
     intro.style.pointerEvents = screens > 0.25 ? 'none' : ''
 
   }

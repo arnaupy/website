@@ -79,7 +79,7 @@ function Home() {
                 <div className="when">{job.when}</div>
                 <h3>{job.role}</h3>
                 <p>
-                  {job.company}. {job.summary}
+                  <strong>{job.company}.</strong> {job.summary}
                 </p>
               </li>
             ))}

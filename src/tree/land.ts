@@ -94,7 +94,7 @@ function cabin(x: number, y: number) {
 
 export type Box = { left: number; right: number; top: number; bottom: number }
 
-/** `ground` is the height on the page where the earth begins. No star goes inside `texts`: on a letter it looks like an accent. */
+/** `ground` is the height on the page where the earth begins. No star goes inside `texts`, where it looks like an accent, and no mountain reaches them. */
 export function drawLand(width: number, height: number, ground: number, phone: boolean, texts: Box[]) {
   const random = randomFrom(77)
   const sky = ground - 60
@@ -102,7 +102,7 @@ export function drawLand(width: number, height: number, ground: number, phone: b
   let svg = `<rect width="${width}" height="${n(sky)}" fill="url(#sky)"/><rect y="${n(sky - 1)}" width="${width}" height="${height}" fill="var(--sky1)"/>`
   for (let i = 0; i < 170; i++) {
     const [x, y, r, opacity] = [random() * width, random() * sky * 0.8, 0.5 + random() * 0.9, 0.35 + random() * 0.6]
-    if (texts.some((t) => x > t.left - 4 && x < t.right + 4 && y > t.top - 4 && y < t.bottom + 4)) continue
+    if (texts.some((t) => x > t.left - 16 && x < t.right + 16 && y > t.top - 4 && y < t.bottom + 4)) continue
     svg += `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="var(--star)" opacity="${n(opacity)}"/>`
   }
 
@@ -113,10 +113,23 @@ export function drawLand(width: number, height: number, ground: number, phone: b
   // The shade on the mountains is lost in the mist below
   defs += `<linearGradient id="shade" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${n(ground - tall * 0.85)}" y2="${n(ground - tall * 0.25)}"><stop stop-color="var(--land2)"/><stop offset="1" stop-color="var(--land2)" stop-opacity="0"/></linearGradient>`
   const onPage = (points: Point[]) => points.map(([x, y]): Point => [left + x * wide, ground - y * tall])
+  /** How much of its height a mountain can have to stay under the texts: 1 is all of it. */
+  const room = (line: Point[]) => {
+    const points = onPage(line)
+    return Math.min(1, ...texts.flatMap((text) => {
+      // The highest point between the sides of the text, or what there is of the mountain there
+      const [start, end] = [Math.max(text.left, points[0]![0]), Math.min(text.right, points.at(-1)![0])]
+      if (start >= end) return 1
+      const top = Math.min(heightAt(points, start), heightAt(points, end), ...points.filter(([x]) => x > text.left && x < text.right).map(([, y]) => y))
+      return top < text.bottom + 16 ? (ground - text.bottom - 16) / (ground - top) : 1
+    }))
+  }
   const path = (points: Point[]) => points.map((p) => `${n(p[0])},${n(p[1])}`).join(' ')
 
   layers(phone).forEach(({ color, line, rough, ridges, mist, pines, cabin: home }, i) => {
-    const points = broken(onPage(line), rough, random)
+    const scale = color < 2 ? room(line) : 1
+    const lower = (points: Point[]) => onPage(points.map(([x, y]): Point => [x, y * scale]))
+    const points = broken(lower(line), rough, random)
     const shape = `M${path(points)} ${n(points.at(-1)![0])},${height + 20} ${n(points[0]![0])},${height + 20}Z`
     let trees = ''
     if (pines)
@@ -130,7 +143,7 @@ export function drawLand(width: number, height: number, ground: number, phone: b
     if (ridges) {
       defs += `<clipPath id="inside${i}"><path d="${shape}"/></clipPath>`
       const shade = ridges.map((ridge) => {
-        const edge = broken(onPage(ridge), 0.2, random)
+        const edge = broken(lower(ridge), 0.2, random)
         const [[x0, y0], [x1, y1]] = [edge[0]!, edge.at(-1)!]
         // It is wider towards the ground, and its other side is broken too
         const other = broken([[x1 + tall * 0.42, y1], [x0 + tall * 0.27, (y0 + y1) / 2], [x0 + tall * 0.16, y0 + tall * 0.1]], 0.2, random)
