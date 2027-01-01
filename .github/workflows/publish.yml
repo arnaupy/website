@@ -1,0 +1,33 @@
+# Puts the site online when a version tag arrives, such as v1.2.0. Nothing else publishes it.
+name: Publish
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+# Two tags in a row: the second one waits for the first
+concurrency: publish
+
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Only versions that are in main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::This tag is not in main"; exit 1; }
+      - name: Publish on Vercel
+        run: npx --yes vercel@69.12.0 deploy --prod --yes
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          # These two only say which project it is. They are not secret.
+          VERCEL_ORG_ID: team_zPAyYGxbcMfRlax9IZGt6ADm
+          VERCEL_PROJECT_ID: prj_bVnnEIdTBguFkQoNoJvP7rVaxhOz
