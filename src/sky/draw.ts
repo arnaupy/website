@@ -8,7 +8,7 @@ type Sky = { width: number; top: number; bottom: number; phone: boolean; busy: B
 
 const clean = (text: string) => text.replace(/[&<>]/g, (letter) => `&#${letter.charCodeAt(0)};`)
 
-/** The drawing, and the heights on the page between which each part of it is. `title` goes over the name of the city. */
+/** The drawing, and where each part of it is on the page. `title` goes over the name of the city. */
 export function drawSky(figures: Figure[], title: string, city: string, south: boolean, { width, top, bottom, phone, busy }: Sky) {
   const taken = [...busy]
   const gap = phone ? 14 : 24
@@ -29,7 +29,7 @@ export function drawSky(figures: Figure[], title: string, city: string, south: b
     return best?.box
   }
 
-  const parts: { top: number; bottom: number }[] = []
+  const parts: Box[] = []
   let svg = ''
   const sign = placeFor(width / 2, top, Math.max(title.length * 7.2, city.length * 11), 48, bottom - top)
   if (sign) {

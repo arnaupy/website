@@ -62,6 +62,7 @@ export function growTree(page: HTMLElement) {
   let parts: { y: number; distance?: number; time: number; animations: Animation[]; drawing?: SVGElement; end?: number }[] = []
   let trunkTop = 0
   let busy: Box[] = [] // where a constellation would be over a text or behind the tree
+  let figureBoxes: Box[] = []
   let sky: { place: Place; draw: typeof import('../sky/draw.ts').drawSky; figures: import('../sky/sky.ts').Figure[] } | undefined
   let step = 0 // pixels of scroll that one part needs
   let current = scrollY + innerHeight // the bottom of the screen, which follows the scroll with a little delay
@@ -195,18 +196,31 @@ export function growTree(page: HTMLElement) {
       busy,
     })
     stars.innerHTML = svg
+    figureBoxes = figures
     if (calm) return
     stars.querySelectorAll('.figure').forEach((figure, i) => {
       parts.push({
         y: Math.max(introEnds(), figures[i]!.top + 60),
         time: -1,
-        // First its stars, then the lines that join them, and then its name
+        // First its stars, and then the lines that join them
         animations: [
           ...[...figure.querySelectorAll('.dots')].map((dots) => prepare(dots, FADE, 600, 0)),
           ...[...figure.querySelectorAll('.line')].map((line) => prepare(line, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], 1100, 400)),
-          ...[...figure.querySelectorAll('text')].map((text) => prepare(text, [{ opacity: 0 }, {}], 500, 1100)),
+          ...[...figure.querySelectorAll('.sign text')].map((text) => prepare(text, [{ opacity: 0 }, {}], 500, 1100)),
         ],
       })
+    })
+  }
+
+  /** Shows the name of the constellation under the mouse, or the finger. The texts of the page are over the drawing, so it never feels the mouse by itself. */
+  function nameStars(event: PointerEvent) {
+    const edge = page.getBoundingClientRect()
+    const [x, y] = [event.clientX - edge.left, event.clientY - edge.top]
+    stars.querySelectorAll('.figure').forEach((figure, i) => {
+      const box = figureBoxes[i]!
+      const dots = figure.querySelector('.dots')
+      const over = x > box.left && x < box.right && y > box.top && y < box.bottom
+      figure.classList.toggle('named', over && dots !== null && getComputedStyle(dots).opacity === '1')
     })
   }
 
@@ -269,12 +283,16 @@ export function growTree(page: HTMLElement) {
   findSky().catch(() => {}) // without internet, for example
   addEventListener('scroll', wake, { passive: true })
   addEventListener('resize', wake)
+  page.addEventListener('pointermove', nameStars)
+  page.addEventListener('pointerdown', nameStars)
 
   return () => {
     stopped = true
     resize.disconnect()
     removeEventListener('scroll', wake)
     removeEventListener('resize', wake)
+    page.removeEventListener('pointermove', nameStars)
+    page.removeEventListener('pointerdown', nameStars)
     page.classList.remove('grows')
     intro.removeEventListener('focusin', showIntro)
     intro.removeAttribute('style')

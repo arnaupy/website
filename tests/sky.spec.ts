@@ -65,6 +65,23 @@ test('the page draws the sky of the visitor, and it touches no text', async ({ p
   await expect(page.locator('#stars .line').first()).toHaveCSS('stroke', 'rgba(0, 0, 0, 0)')
 })
 
+test('a constellation shines and says its name only under the mouse', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
+  await page.goto('/')
+  const figure = page.locator('#stars .figure:not(.sign)').first()
+  const name = figure.locator('text')
+  await expect(name).toHaveCSS('opacity', '0')
+  await figure.evaluate((e) => scrollTo({ top: e.getBoundingClientRect().top + scrollY - 300, behavior: 'instant' }))
+  const box = (await figure.locator('.dots').boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(name).toHaveCSS('opacity', '1')
+  await expect(figure.locator('.dots')).toHaveCSS('fill-opacity', '1')
+  await expect(figure.locator('.dots')).toHaveCSS('fill', 'rgb(255, 255, 255)')
+  await page.mouse.move(2, 300)
+  await expect(name).toHaveCSS('opacity', '0')
+  await expect(figure.locator('.dots')).toHaveCSS('fill-opacity', '0.38')
+})
+
 test('without the place the page works as before', async ({ page }) => {
   await page.route('**/api/place', (route) => route.abort())
   await page.goto('/')
