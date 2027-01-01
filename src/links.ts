@@ -1,4 +1,4 @@
-export const EMAIL = 'arnau.prz01@gmail.com'
+export const EMAIL = '01arnauperez@gmail.com'
 export const GITHUB_USER = 'arnaupy'
 export const GITHUB = `https://github.com/${GITHUB_USER}`
 export const LINKEDIN = 'https://www.linkedin.com/in/arnau-perez-perez'
