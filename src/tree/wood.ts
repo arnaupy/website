@@ -115,6 +115,7 @@ function timber({ at, size }: ReturnType<typeof way>, thick: number, color: stri
     const angle = Math.atan2(ahead[1] - from[1], ahead[0] - from[0]) + side * (0.45 + random() * 0.35)
     const long = size * (0.16 + random() * 0.14)
     const end: Point = [from[0] + Math.cos(angle) * long, from[1] + down * Math.abs(Math.sin(angle)) * long]
+    if (finer) end[1] = Math.min(end[1], at(1)[1] - 8) // there is a text under the end of a root
     const half: Point = [from[0] + Math.cos(angle - side * 0.3) * long * 0.5, from[1] + down * Math.abs(Math.sin(angle - side * 0.3)) * long * 0.5]
     svg += timber(way(from, end, [half, half], random), thick * (1 - t) ** 0.8 * 0.6, color, random, finer)
   }
@@ -143,64 +144,79 @@ function streak({ at }: ReturnType<typeof way>, thick: number, flare: number, [f
  * So nobody sees where the trunk ends and a root begins. `inside` gives a point of the trunk, like inTrunk in drawWood.
  */
 function drawRoots(inside: (y: number, part: number) => Point, ground: number, studies: Point[], phone: boolean, random: Random) {
+  type Way = ReturnType<typeof way>
   const middle = inside(ground, 0)[0]
   const wide = inside(ground, 1)[0] - middle
   const thin = -0.92
 
   /** `part` is where it leaves the trunk, `high` how far above the ground, and `out` how far to the side it is at the ground. */
-  const root = (part: number, high: number, out: number, end: Point, thick: number, shoots: number, sag = 0.4) => {
-    const from = inside(ground - high, part)
-    const far = end[0] - middle
+  const plan = (part: number, high: number, out: number, end: Point, sag = 0.4, pull = 0.3) => {
     const deep = end[1] - ground
-    const wood = way(from, end, [[middle + wide * out, ground + deep * 0.2], [end[0] - far * 0.3, ground + deep * sag]], random, 0.028)
-    const light = part > 0.2
-    const side = far < 0 ? 1 : -1 // its upper side
+    return way(inside(ground - high, part), end, [[middle + wide * out, ground + deep * 0.15], [end[0] - (end[0] - middle) * pull, ground + deep * sag]], random, 0.026)
+  }
+  /** A root with its bark. `light` is for the side of the trunk in the light. */
+  const paint = (wood: Way, thick: number, light: boolean, shoots: number) => {
+    const side = wood.at(1)[0] < middle - 9 ? 1 : -1 // its upper side
+    const line = (from: number, to: number, off: number, width: number, color: string) => streak(wood, thick, thin, [from, to], side * off, width, color)
     const body = timber(wood, thick, light ? 'bark1' : 'bark0', random, shoots, thin, 1, 2)
     return light
-      ? body + streak(wood, thick, thin, [0.1, 0.95], -side * 0.62, 0.36, 'bark0') + streak(wood, thick, thin, [0.04, 0.42], side * 0.15, 0.09, 'bark0') + streak(wood, thick, thin, [0.3, 0.7], side * 0.4, 0.08, 'bark0')
-      : body + streak(wood, thick, thin, [0.16, 0.92], side * 0.52, 0.26, 'bark1') + streak(wood, thick, thin, [0.03, 0.4], -side * 0.1, 0.1, 'bark2') + streak(wood, thick, thin, [0.28, 0.75], -side * 0.5, 0.12, 'bark2')
+      ? body + line(0.08, 0.95, -0.66, 0.32, 'bark0') + line(0.02, 0.38, 0.1, 0.07, 'bark0') + line(0.12, 0.5, 0.52, 0.06, 'bark0') + line(0.34, 0.75, 0.25, 0.07, 'bark0')
+      : body + line(0.1, 0.92, 0.5, 0.25, 'bark1') + line(0.02, 0.36, -0.05, 0.08, 'bark2') + line(0.1, 0.8, -0.6, 0.14, 'bark2') + line(0.14, 0.4, 0.55, 0.05, 'bark0')
   }
-
-  // The wood between the roots: the two sides of the trunk go on below the ground and end in a point
-  const below = (part: number, deep: number) => `${n(middle + wide * part)},${n(ground + wide * deep)}`
-  const rightSide = `${below(0.05, 1.7)}C${below(0.3, 0.7)} ${below(0.86, 0.5)} ${below(0.98, -0.06)}Z`
-  const heart =
-    `<path fill="var(--bark0)" d="M${below(-0.98, -0.06)}C${below(-0.86, 0.5)} ${below(-0.25, 0.7)} ${rightSide}"/>` +
-    `<path fill="var(--bark1)" d="M${below(0.2, -0.06)}C${below(0.24, 0.5)} ${below(0.1, 0.9)} ${rightSide}"/>`
+  /** The wood between two roots: a groove that begins in the trunk, gets wider, and ends under the ground in an arch. */
+  const web = (a: Way, b: Way, high: number) => {
+    const level = ground + (phone ? 14 : 30)
+    const foot = (wood: Way) => {
+      let t = 0
+      while (t < 1 && wood.at(t)[1] < level) t += 0.01
+      return wood.at(t)
+    }
+    const [[x0, y0], [x1, y1]] = [foot(a), foot(b)]
+    const top: Point = [(a.at(0.06)[0] + b.at(0.06)[0]) / 2, ground - high]
+    const half = (x0 + x1) / 2
+    const arch = (y0 + y1) / 2 - Math.min(44, Math.abs(x1 - x0) * 0.75)
+    const shape = (lower: number) =>
+      `M${n(top[0])},${n(top[1] + lower)}Q${n((top[0] + x0) / 2 + (half - x0) * 0.25)},${n(ground - high * 0.35)} ${n(x0)},${n(y0)}Q${n(half)},${n(arch)} ${n(x1)},${n(y1)}Q${n((top[0] + x1) / 2 + (half - x1) * 0.25)},${n(ground - high * 0.35)} ${n(top[0])},${n(top[1] + lower)}Z`
+    return `<path fill="var(--bark0)" d="${shape(0)}"/><path fill="var(--bark2)" d="${shape(high * 0.45)}"/>`
+  }
+  const webs = (ways: Way[], high: number) => ways.slice(1).map((b, i) => web(ways[i]!, b, high * (i % 2 ? 0.8 : 1))).join('')
 
   if (phone) {
     // One root goes down beside the texts, and sends an arm to each study
     const last = studies.at(-1)![1]
-    const end: Point = [middle + 10, last + 76]
-    const main = way(inside(ground - 70, 0.35), end, [[middle + wide * 0.4, ground + 70], [middle - 2, last - 60]], random, 0.022)
-    const thick = wide * 0.5
+    const far = plan(-0.55, 64, -0.95, [3, ground + 120])
+    const near = plan(-0.12, 50, -0.35, [14, ground + 215])
+    const main = way(inside(ground - 74, 0.3), [middle + 10, last + 76], [[middle + wide * 0.45, ground + 70], [middle - 2, last - 60]], random, 0.022)
+    const short = plan(0.6, 56, 1, [middle + 42, ground + 28], 0.7)
     const arms = studies.map(([x, y]) => {
       let t = 0
       while (main.at(t)[1] < y - 30) t += 0.01
       const from = main.at(t)
       return timber(way(from, [x, y], [[from[0] + 2, y - 8], [from[0] + 10, y]], random), 3.5, 'bark1', random)
     })
-    return (
-      heart +
-      root(-0.5, 60, -0.9, [3, ground + 120], wide * 0.4, 2) +
-      root(-0.1, 40, -0.35, [14, ground + 215], wide * 0.34, 3) +
-      root(0.55, 50, 0.95, [middle + 42, ground + 28], wide * 0.26, 0, 0.7) +
-      arms.join('') +
-      timber(main, thick, 'bark1', random, 0, thin) +
-      streak(main, thick, thin, [0.08, 0.95], 0.6, 0.38, 'bark0') +
-      streak(main, thick, thin, [0.05, 0.45], -0.2, 0.1, 'bark0')
-    )
+    return webs([far, near, main, short], 40) + paint(far, wide * 0.5, false, 2) + paint(short, wide * 0.36, true, 0) + arms.join('') + paint(near, wide * 0.42, false, 3) + paint(main, wide * 0.6, true, 0)
   }
 
   const reach = studies.at(-1)![0] - middle
-  // Thinner ones behind, that end nowhere: near the surface, and between the ones of the studies
-  const behind = ([[-0.5, 46, -0.95, -0.8, 100, 0.24], [0.6, 44, 0.95, 0.86, 112, 0.24], [-0.3, 30, -0.5, -0.42, 196, 0.26], [0.35, 30, 0.45, 0.4, 182, 0.24]] as const)
-    .map(([part, high, out, far, deep, thick]) => root(part, high, out, [middle + reach * far, ground + deep], wide * thick, 4, 0.5))
   const main = studies.map((end, i) => {
     const side = Math.sign(i - (studies.length - 1) / 2) // -1 on the left, 0 in the middle, 1 on the right
-    return side ? root(side * 0.5, 104, side * 0.78, end, wide * 0.48, 5, 0.36) : root(-0.08, 60, -0.05, end, wide * 0.36, 4, 0.5)
+    return side ? plan(side * 0.4, 150, side * 0.5, end, 0.3, 0.56) : plan(0.06, 96, 0.1, end, 0.5)
   })
-  return heart + behind.join('') + main.join('')
+  // Between the ones of the studies, two that end nowhere
+  const between = [plan(-0.3, 84, -0.72, [middle - reach * 0.42, ground + 196], 0.5), plan(0.36, 78, 0.78, [middle + reach * 0.4, ground + 182], 0.5)]
+  // And two near the surface, that leave a big root
+  const shallow = [main[0]!, main.at(-1)!].map((big, i) => {
+    const from = big.at(0.3)
+    const side = i ? 1 : -1
+    return way(from, [middle + side * reach * 0.84, ground + 104 + i * 10], [[from[0] + side * 40, from[1] + 22], [middle + side * reach * 0.6, ground + 62]], random, 0.028)
+  })
+  const all = [...main, ...between].sort((a, b) => a.at(0)[0] - b.at(0)[0])
+  return (
+    webs(all, 62) +
+    shallow.map((wood, i) => paint(wood, wide * 0.34, i > 0, 4)).join('') +
+    between.map((wood, i) => paint(wood, wide * 0.42, i > 0, 4)).join('') +
+    main.map((wood) => paint(wood, wide * (Math.abs(wood.at(1)[0] - middle) < 9 ? 0.5 : 0.62), wood.at(1)[0] > middle + 9, 5)).join('')
+  )
 }
 
 /** New shoots above the top of the tree, one for each project: the opposite of the roots. They are thin, to look lighter than a job. */
@@ -251,7 +267,7 @@ export function drawWood({ width, content, top, ground, branches, projects, stud
   const trunkX = (y: number) => middle + Math.sin(y / 130) * (phone ? 2 : 6) + Math.sin(y / 58) * (phone ? 0.8 : 2.2)
   const trunkWidth = (y: number) => {
     const t = (y - top) / (ground - top)
-    const smooth = (phone ? 4 : 6) + (phone ? 13 : 20) * t + (Math.max(0, t - 0.8) / 0.2) ** 2.4 * (phone ? 8 : 20)
+    const smooth = (phone ? 4 : 6) + (phone ? 13 : 20) * t + (Math.max(0, t - 0.8) / 0.2) ** 2.4 * (phone ? 5 : 13)
     const uneven = Math.min(1, (ground - y) / 90) * (Math.sin(y / 31) * 0.05 + Math.sin(y / 13) * 0.025) * smooth
     const joints = branches.reduce((sum, b) => sum + Math.exp(-(((y - b - 42) / 20) ** 2)), 0) * (phone ? 1.6 : 3.5)
     return smooth + uneven + joints
