@@ -12,6 +12,8 @@ export const Route = createRootRoute({
       { rel: 'stylesheet', href: styles },
       { rel: 'icon', href: '/icon.svg' },
     ],
+    // Counts the visits without cookies. Vercel serves this file, so it only exists there.
+    scripts: __ON_VERCEL__ ? [{ src: '/_vercel/insights/script.js', defer: true }] : [],
   }),
   shellComponent: Document,
   component: Outlet,

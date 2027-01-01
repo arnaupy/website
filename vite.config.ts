@@ -19,7 +19,7 @@ const host = process.env.VERCEL_PROJECT_PRODUCTION_URL
 if (existsSync('.env')) process.loadEnvFile('.env')
 
 export default defineConfig({
-  define: { __SITE_URL__: JSON.stringify(host ? `https://${host}` : 'http://localhost:3000') },
+  define: { __SITE_URL__: JSON.stringify(host ? `https://${host}` : 'http://localhost:3000'), __ON_VERCEL__: JSON.stringify(Boolean(process.env.VERCEL)) },
   // Nitro makes the server: for Vercel when it builds there, and for Node.js anywhere else
   plugins: [tanstackStart(), nitro({ routeRules: Object.fromEntries(pages.map((page) => [page, hourly])) }), react()],
 })
