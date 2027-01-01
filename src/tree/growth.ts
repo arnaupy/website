@@ -49,19 +49,18 @@ const limit = (value: number, low: number, high: number) => Math.max(low, Math.m
 /** Starts everything inside `page` (the element of the home page) and returns a function that stops it. */
 export function growTree(page: HTMLElement) {
   const find = <T extends Element = HTMLElement>(selector: string) => page.querySelector<T>(selector)!
+  const intro = find('.intro')
   const [land, wood, projects, tree, roots] = [find('#land'), find('#wood'), find('#projects'), find('#experience'), find('#roots')]
   const jobs = [...tree.querySelectorAll<HTMLElement>('li')]
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
   let parts: { y: number; time: number; animations: Animation[] }[] = []
-  let crown: Animation[] = []
-  let crownOpened = false
   let trunkTop = 0
   let current = scrollY + innerHeight // the bottom of the screen, which follows the scroll with a little delay
   let frame = 0
 
   function draw() {
-    for (const animation of [...parts.flatMap((part) => part.animations), ...crown]) animation.cancel()
+    for (const animation of parts.flatMap((part) => part.animations)) animation.cancel()
     const width = page.clientWidth
     const phone = width < 700
     const ground = roots.offsetTop
@@ -70,7 +69,7 @@ export function growTree(page: HTMLElement) {
     // styles.css decides where the texts go, and each branch is drawn just above its text
     const branches = jobs.map((job) => tree.offsetTop + job.offsetTop - (phone ? 66 : 70))
     const edge = page.getBoundingClientRect().top
-    const texts = [...page.querySelectorAll('.top a, .hero > *, #projects h2, #projects li, #experience h2, #experience li')].map((text) => {
+    const texts = [...page.querySelectorAll('#projects h2, #projects li, #experience h2, #experience li')].map((text) => {
       const { left, right, top, bottom } = text.getBoundingClientRect()
       return { left, right, top: top - edge, bottom: bottom - edge }
     })
@@ -97,7 +96,11 @@ export function growTree(page: HTMLElement) {
       // First the branch and its leaves, and then the texts, one after another
       animations: [...prepareAll(limbs[i]!), ...[...jobs[i]!.children].map((text, k) => prepare(text, RISE, 550, 1500 + k * 190))],
     }))
-    parts.push({ y: trunkTop + 60, time: -1, animations: [...projects.querySelectorAll('h2, li')].map((text, k) => prepare(text, RISE, 550, k * 350)) })
+    // The top of the tree opens while the first screen fades
+    parts.push({ y: trunkTop - 20, time: -1, animations: prepareAll(find('#crown')) })
+    const afterIntro = trunkTop + innerHeight * 0.3
+    parts.push({ y: Math.max(afterIntro, tree.offsetTop + 30), time: -1, animations: [prepare(tree.querySelector('h2')!, RISE, 550, 0)] })
+    parts.push({ y: afterIntro, time: -1, animations: [...projects.querySelectorAll('h2, li')].map((text, k) => prepare(text, RISE, 550, k * 350)) })
     parts.push({
       y: ground + 20,
       time: -1,
@@ -106,8 +109,6 @@ export function growTree(page: HTMLElement) {
         ...[...roots.querySelectorAll('li')].map((text, k) => prepare(text, RISE, 550, 1100 + k * 300)),
       ],
     })
-    crown = prepareAll(find('#crown'))
-    if (crownOpened) for (const animation of crown) animation.finish()
     place()
   }
 
@@ -121,6 +122,14 @@ export function growTree(page: HTMLElement) {
       part.time = time
       for (const animation of part.animations) animation.currentTime = time
     }
+    // The first screen: its texts go first and then the black, so they never mix with the texts of the tree
+    const hidden = Math.max(0, intro.offsetHeight - innerHeight) // what does not fit on a low screen can be read first
+    const screens = (current - innerHeight - hidden) / innerHeight // how many screens of scroll
+    intro.style.setProperty('--stick', `${-hidden}px`)
+    intro.style.setProperty('--shown', `${1 - limit((screens - 0.05) / 0.27, 0, 1)}`)
+    intro.style.setProperty('--veil', `${1 - limit((screens - 0.15) / 0.4, 0, 1)}`)
+    intro.style.pointerEvents = screens > 0.25 ? 'none' : ''
+
     const sap = find<SVGPathElement>('#sap')
     const length = sap.getTotalLength()
     sap.style.strokeDasharray = `${length}`
@@ -135,7 +144,15 @@ export function growTree(page: HTMLElement) {
     frame = current === target ? 0 : requestAnimationFrame(follow)
   }
   const wake = () => {
-    if (!calm && !frame) frame = requestAnimationFrame(follow)
+    // Nothing can move before the first drawing, which calls this again
+    if (!calm && !frame && parts.length) frame = requestAnimationFrame(follow)
+  }
+
+  // With the Tab key somebody can come back to the links of the first screen: then it has to be seen
+  const showIntro = () => scrollTo({ top: 0 })
+  if (!calm) {
+    page.classList.add('grows')
+    intro.addEventListener('focusin', showIntro)
   }
 
   // Also runs once at the beginning
@@ -146,17 +163,15 @@ export function growTree(page: HTMLElement) {
   resize.observe(page)
   addEventListener('scroll', wake, { passive: true })
   addEventListener('resize', wake)
-  const opening = setTimeout(() => {
-    for (const animation of crown) animation.play()
-    crownOpened = true
-  }, 900) // after the photo and the name (styles.css)
 
   return () => {
     resize.disconnect()
     removeEventListener('scroll', wake)
     removeEventListener('resize', wake)
-    clearTimeout(opening)
+    page.classList.remove('grows')
+    intro.removeEventListener('focusin', showIntro)
+    intro.removeAttribute('style')
     cancelAnimationFrame(frame)
-    for (const animation of [...parts.flatMap((part) => part.animations), ...crown]) animation.cancel()
+    for (const animation of parts.flatMap((part) => part.animations)) animation.cancel()
   }
 }

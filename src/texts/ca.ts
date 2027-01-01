@@ -8,6 +8,7 @@ export const ca: Texts = {
   nav: { menu: 'Menú principal', languages: 'Idiomes', mode: 'Canviar entre dia i nit', home: 'Inici' },
   write: 'Escriu-me',
   seeCv: 'Veure el meu CV',
+  more: 'Més sobre mi',
 
   experience: 'Experiència',
   jobs: [

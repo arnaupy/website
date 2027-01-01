@@ -8,6 +8,7 @@ export const es: Texts = {
   nav: { menu: 'Menú principal', languages: 'Idiomas', mode: 'Cambiar entre día y noche', home: 'Inicio' },
   write: 'Escríbeme',
   seeCv: 'Ver mi CV',
+  more: 'Más sobre mí',
 
   experience: 'Experiencia',
   jobs: [

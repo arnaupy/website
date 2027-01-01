@@ -44,25 +44,30 @@ const lantern = (x: number, y: number) =>
   `<g class="lamp"><path d="M${n(x)},${n(y)}v12" stroke="var(--bark1)" stroke-width="1.5"/><path d="M${n(x - 7)},${n(y + 14)}h14l-2,17h-10Z" fill="var(--lamp)"/><path d="M${n(x - 9)},${n(y + 14)}l9,-5 9,5Z" fill="var(--bark1)"/></g>` +
   `<g class="glow"><circle cx="${n(x)}" cy="${n(y + 22)}" r="30" fill="#f5c760" opacity=".12"/><circle cx="${n(x)}" cy="${n(y + 22)}" r="17" fill="#f5c760" opacity=".2"/><path d="M${n(x - 5)},${n(y + 16)}h10l-1.5,13h-7Z" fill="#ffdf8a"/></g>`
 
-/** One root: a line from a to b that bends, wanders a little and gets thinner. Thin ones grow out of it. */
-function root(a: Point, b: Point, bend: [Point, Point], thick: number, color: number, random: Random, shoots: number): string {
+/** The way of a root from a to b. It bends, and wanders a little. `at` says where it is, from 0 (the beginning) to 1. */
+function way(a: Point, b: Point, bend: [Point, Point], random: Random) {
   const wave = random() * 6
   const size = Math.hypot(b[0] - a[0], b[1] - a[1])
   const at = (t: number): Point => {
     const u = 1 - t
     const curve = (i: 0 | 1) => u ** 3 * a[i] + 3 * u * u * t * bend[0][i] + 3 * u * t * t * bend[1][i] + t ** 3 * b[i]
     // It wanders in the middle, and not at the ends
-    const wander = Math.sin(t * 11 + wave) * Math.sin(t * Math.PI) * size * 0.018
+    const wander = Math.sin(t * 11 + wave) * Math.sin(t * Math.PI) ** 2 * size * 0.018
     return [curve(0) + wander, curve(1) + wander]
   }
+  return { at, size }
+}
+
+/** Draws a root that gets thinner along its way, with some thin ones that grow out of it. */
+function root({ at, size }: ReturnType<typeof way>, thick: number, color: number, random: Random, shoots = 0): string {
   const left: string[] = []
   const right: string[] = []
   let svg = ''
   for (let i = 0; i <= 24; i++) {
     const t = i / 24
     const [x, y] = at(t)
-    const [x0, y0] = at(Math.max(0, t - 0.02))
-    const [x1, y1] = at(Math.min(1, t + 0.02))
+    const [x0, y0] = at(Math.max(0, t - 0.002))
+    const [x1, y1] = at(Math.min(1, t + 0.002))
     const length = Math.hypot(x1 - x0, y1 - y0) || 1
     const half = thick * (1 - t) ** 0.8 + 0.6
     const [dx, dy] = [(-(y1 - y0) / length) * half, ((x1 - x0) / length) * half]
@@ -78,31 +83,40 @@ function root(a: Point, b: Point, bend: [Point, Point], thick: number, color: nu
     const long = size * (0.16 + random() * 0.14)
     const end: Point = [from[0] + Math.cos(angle) * long, from[1] + Math.abs(Math.sin(angle)) * long]
     const half: Point = [from[0] + Math.cos(angle - side * 0.3) * long * 0.5, from[1] + Math.abs(Math.sin(angle - side * 0.3)) * long * 0.5]
-    svg += root(from, end, [half, half], thick * (1 - t) ** 0.8 * 0.6, color, random, 0)
+    svg += root(way(from, end, [half, half], random), thick * (1 - t) ** 0.8 * 0.6, color, random)
   }
   return `${svg}<path fill="var(--bark${color})" d="M${left.join(' ')} ${right.join(' ')}Z"/>`
 }
 
-/** `wide` is half the width of the trunk at the ground: the roots come out of all of it. */
+/**
+ * `wide` is half the width of the trunk at the ground. The light side of the trunk goes from 0.2 to 1 of it, and the dark
+ * side from -1 to 0.2. The roots start pointing down with exactly those widths, so they look like one piece with the trunk.
+ */
 function drawRoots(middle: number, wide: number, ground: number, studies: Point[], phone: boolean, random: Random) {
-  const start = (part: number): Point => [middle + wide * part, ground - 4]
+  const start = (part: number): Point => [middle + wide * part, ground - 1]
+  const below = (part: number, deep: number): Point => [middle + wide * part, ground + deep]
   if (phone) {
     // One root goes down beside the texts, and sends an arm to each study
-    const last = studies.at(-1)![1]
-    const arms = studies.map(([x, y]) => root([middle - 1, y - 40], [x, y], [[middle + 2, y - 10], [middle + 14, y]], 4, 1, random, 0))
-    const main = root(start(0.25), [middle - 2, last + 70], [[middle + 4, ground + 90], [middle - 4, last - 40]], wide * 0.7, 1, random, 0)
-    const side = root(start(-0.5), [8, ground + 150], [[middle - 14, ground + 40], [12, ground + 70]], wide * 0.5, 0, random, 0)
-    return arms.join('') + main + side
+    const light = way(start(0.6), [middle + wide * 0.4, studies.at(-1)![1] + 70], [below(0.6, 90), [middle + wide * 0.2, studies.at(-1)![1] - 40]], random)
+    const arms = studies.map(([x, y]) => {
+      let t = 0
+      while (light.at(t)[1] < y - 30) t += 0.01
+      const from = light.at(t)
+      return root(way(from, [x, y], [[from[0] + 2, y - 8], [from[0] + 10, y]], random), 3.5, 1, random)
+    })
+    const dark = way(start(-0.4), [8, ground + 150], [below(-0.4, 50), [12, ground + 80]], random)
+    return root(dark, wide * 0.6, 0, random) + arms.join('') + root(light, wide * 0.4, 1, random)
   }
   // Darker ones behind, that end nowhere
   const reach = studies.at(-1)![0] - middle
   let svg = ''
-  for (const [side, deep] of [[-0.62, 74], [-0.3, 150], [0.36, 138], [0.7, 66]] as const)
-    svg += root(start(side), [middle + reach * side, ground + deep], [[middle + reach * side * 0.35, ground + 16], [middle + reach * side * 0.75, ground + deep * 0.45]], wide * 0.26, 0, random, 2)
+  for (const [side, deep] of [[-0.3, 150], [0.34, 138]] as const)
+    svg += root(way(start(side * 0.6), [middle + reach * side, ground + deep], [below(side * 0.6, 40), [middle + reach * side * 0.75, ground + deep * 0.5]], random), wide * 0.26, 0, random, 2)
   studies.forEach(([x, y], i) => {
-    const part = (i / (studies.length - 1)) * 2 - 1 // from -1, the first, to 1, the last
+    const side = Math.sign(i - (studies.length - 1) / 2) // -1 on the left, 0 in the middle, 1 on the right
     const far = x - middle
-    svg += root(start(part * 0.6), [x, y], [[middle + far * 0.3 + wide * part * 0.5, ground + 46], [x - far * 0.04, ground + 60]], wide * 0.4, part > 0 ? 1 : 0, random, 3) // the same colour as its side of the trunk
+    const [from, thick] = side < 0 ? [-0.55, 0.45] : side > 0 ? [0.6, 0.4] : [-0.1, 0.3]
+    svg += root(way(start(from), [x, y], [below(from, 62), [x - far * 0.08, ground + 30]], random), wide * thick, side > 0 ? 1 : 0, random, 3)
   })
   return svg
 }
@@ -118,7 +132,8 @@ export function drawWood({ width, content, top, ground, branches, studies, phone
     return (phone ? 4 : 6) + (phone ? 13 : 20) * t + (Math.max(0, t - 0.8) / 0.2) ** 2.4 * (phone ? 8 : 20)
   }
   const ys: number[] = []
-  for (let y = top; y <= ground + 8; y += 14) ys.push(y)
+  for (let y = top; y < ground; y += 14) ys.push(y)
+  ys.push(ground)
   const line = (x: (y: number) => number) => ys.map((y) => `${n(x(y))},${n(y)}`)
   const center = line(trunkX)
   const rightSide = line((y) => trunkX(y) + trunkWidth(y)).reverse().join(' ')
@@ -128,7 +143,7 @@ export function drawWood({ width, content, top, ground, branches, studies, phone
     // The sap: a golden line that comes down the trunk with the scroll
     `<path id="sap" fill="none" stroke="#f5c760" stroke-width="2.5" stroke-linecap="round" opacity=".9" d="M${center.join(' ')}"/>`
 
-  const roots = drawRoots(middle, trunkWidth(ground), ground, studies, phone, random)
+  const roots = drawRoots(trunkX(ground), trunkWidth(ground), ground, studies, phone, random)
 
   const limbs = branches
     .map((y, i) => {

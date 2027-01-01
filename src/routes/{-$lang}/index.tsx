@@ -25,22 +25,31 @@ function Home() {
     <div className="home" ref={page}>
       <svg id="land" aria-hidden="true" />
       <svg id="wood" aria-hidden="true" />
-      <div className="top">
-        <Nav lang={lang} page="" />
-      </div>
       <main>
-        <section className="hero">
-          <img className="face" src="/photo.png" alt={texts.photo} width={288} height={288} />
-          <h1>Arnau Pérez</h1>
-          <p className="role">{texts.jobs[0]!.role}</p>
-          <p>{texts.intro}</p>
-          <div className="actions">
-            <a className="button" href="#contact">
-              {texts.write}
-            </a>
-            <a href={pathOf(lang, '/cv')}>{texts.seeCv}</a>
-          </div>
-        </section>
+        {/* The first screen. It stays in place and fades out while the tree comes up (growth.ts). */}
+        <div className="intro">
+          <Nav lang={lang} page="" />
+          <section className="hero">
+            <div>
+              <h1>Arnau Pérez</h1>
+              <p className="role">{texts.jobs[0]!.role}</p>
+              <p>{texts.intro}</p>
+              <div className="actions">
+                <a className="button" href="#contact">
+                  {texts.write}
+                </a>
+                <a href={pathOf(lang, '/cv')}>{texts.seeCv}</a>
+              </div>
+            </div>
+            <img className="face" src="/photo.png" alt={texts.photo} width={288} height={288} />
+          </section>
+          <a className="more" href="#projects">
+            {texts.more}
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+              <path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </a>
+        </div>
 
         {/* The newest work, at the top of the tree */}
         <section id="projects">

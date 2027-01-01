@@ -63,6 +63,43 @@ test('the tree grows when scrolling down and folds back when scrolling up', asyn
   await expect(page.locator('#roots li').last()).toHaveCSS('opacity', '1')
 })
 
+test('the first screen is black, and fades out while the tree appears', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/')
+  const intro = page.locator('.intro')
+  const name = page.locator('.hero')
+  const crown = page.locator('#crown .puff').last()
+  await expect(intro).toHaveCSS('background-color', 'rgb(4, 7, 7)')
+  await expect(crown).toHaveCSS('transform', 'matrix(0, 0, 0, 0, 0, 0)')
+  await page.getByRole('link', { name: TEXTS.en.more }).click()
+  await expect(name).toHaveCSS('opacity', '0')
+  await expect(intro).toHaveCSS('background-color', 'rgba(4, 7, 7, 0)')
+  await expect(crown).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)')
+  await expect(page.locator('#projects li').first()).toHaveCSS('opacity', '1')
+  // Somebody who comes back with the keyboard sees where they are
+  await page.getByRole('link', { name: 'CV', exact: true }).focus()
+  await expect(name).toHaveCSS('opacity', '1')
+})
+
+test('scrolling before the first drawing does not stop the tree', async ({ page }) => {
+  // A slow device: the drawing comes half a second late
+  await page.addInitScript(() => {
+    const Original = ResizeObserver
+    window.ResizeObserver = class extends Original {
+      constructor(callback: ResizeObserverCallback) {
+        super((...data) => setTimeout(() => callback(...data), 500))
+      }
+    }
+  })
+  await page.goto('/')
+  await expect(page.locator('.grows')).toBeVisible()
+  await page.evaluate(() => scrollTo({ top: 300, behavior: 'instant' }))
+  await expect(page.locator('#wood .branch').first()).toBeAttached()
+  await page.evaluate(() => scrollTo({ top: 99_999, behavior: 'instant' }))
+  await expect(page.locator('.hero')).toHaveCSS('opacity', '0')
+  await expect(page.locator('#roots li').last()).toHaveCSS('opacity', '1')
+})
+
 test('day and night: it follows the device, and the button is remembered', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/')

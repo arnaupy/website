@@ -22,10 +22,10 @@ export function Nav({ lang, page }: { lang: Lang; page: '' | '/cv' }) {
           ))}
         </nav>
         <button type="button" className="mode" onClick={switchMode} aria-label={nav.mode} title={nav.mode}>
-          {/* A circle, half dark and half light */}
+          {/* A sun by day and a moon by night (styles.css) */}
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-            <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="1.8" />
-            <path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" />
+            <path className="sun" d="M12 7.500a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zM12 2v2.500M12 19.500V22M2 12h2.500M19.5 12H22M4.9 4.900l1.8 1.800M17.3 17.300l1.8 1.800M4.9 19.100l1.8-1.800M17.3 6.700l1.8-1.8" />
+            <path className="moon" d="M20 14.500A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.500z" />
           </svg>
         </button>
       </div>

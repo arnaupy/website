@@ -13,8 +13,8 @@ async function write(page: Page, email: string) {
 }
 const sentBy = async (page: Page, email: string) => (await (await page.request.get(`${FAKES}/sent`)).json()).filter((sent: { reply_to: string }) => sent.reply_to === email)
 
-test('a message arrives in my email', async ({ page }, { project }) => {
-  const email = `visitor-${project.name}@example.com`
+test('a message arrives in my email', async ({ page }, { project, repeatEachIndex }) => {
+  const email = `visitor-${project.name}-${repeatEachIndex}@example.com`
   await write(page, email)
   await expect(page.getByText(texts.sent)).toBeVisible()
   expect(await sentBy(page, email)).toMatchObject([{ to: 'arnau.prz01@gmail.com', text: 'Hello\nfrom a test' }])
@@ -26,8 +26,8 @@ test('if it cannot be sent, the page says so and keeps the message', async ({ pa
   await expect(page.getByLabel(texts.message)).toHaveValue('Hello\nfrom a test')
 })
 
-test('spam, wrong data and other sites are not sent', async ({ page }, { project }) => {
-  const email = `robot-${project.name}@example.com`
+test('spam, wrong data and other sites are not sent', async ({ page }, { project, repeatEachIndex }) => {
+  const email = `robot-${project.name}-${repeatEachIndex}@example.com`
   const post = async (data: object, origin = APP) => (await page.request.post('/api/contact', { headers: { origin }, data: { email, message: 'Buy', website: '', seconds: 30, ...data } })).status()
   expect(await post({ website: 'https://spam.example' })).toBe(204)
   expect(await post({ seconds: 0.1 })).toBe(204)

@@ -8,6 +8,7 @@ export const en = {
   nav: { menu: 'Main menu', languages: 'Languages', mode: 'Switch between day and night', home: 'Home' },
   write: 'Write to me',
   seeCv: 'See my CV',
+  more: 'Learn more about me',
 
   experience: 'Experience',
   // The newest first. The tree shows the summary, and the CV also shows the details.
