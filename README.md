@@ -1,10 +1,36 @@
 # website
 
-My personal home page, which also works as my CV: **[arnauperez.vercel.app](https://arnauperez.vercel.app)**. My experience is a tree that grows as you scroll down.
+My personal home page, which also works as my CV: **[arnauperez.vercel.app](https://arnauperez.vercel.app)**
 
-Made with TypeScript, React and [TanStack Start](https://tanstack.com/start), and hosted on Vercel.
+<a href="https://arnauperez.vercel.app">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-night.webp">
+    <img src="docs/screenshot-day.webp" alt="Four moments of the page: my name and photo, my projects as new shoots above a tree, a job on a branch, and my studies in the roots beside the contact form">
+  </picture>
+</a>
+
+My story is a tree that grows as you scroll down, and folds back as you scroll up:
+
+- **New shoots:** the projects I pin on GitHub, updated by themselves.
+- **Branches:** my jobs, from today at the top to the first one.
+- **Roots:** my studies.
+- **Under the ground:** a form to write to me.
+
+It is white by day and starry by night, in English, Spanish and Catalan. The [CV](https://arnauperez.vercel.app/cv) has its own page, and a PDF in each language. Everything can be read without animation, with the keyboard and with a screen reader.
+
+## How it is made
+
+| Part | Made with |
+|---|---|
+| Site | TypeScript, React and [TanStack Start](https://tanstack.com/start) |
+| Tree and landscape | SVG drawn by the code in `src/tree/`, without an animation library |
+| Messages of the form | [Resend](https://resend.com) |
+| Hosting and visit counter | [Vercel](https://vercel.com) |
+| Checks | Biome, TypeScript and Playwright, on GitHub Actions |
 
 ## Run it
+
+You need Node.js 24 or newer.
 
 ```sh
 npm install
@@ -25,7 +51,8 @@ It works without any configuration, except the list of projects and the contact 
 
 | Place | What |
 |---|---|
-| `src/texts/` | Every word of the site, one file for each language |
+| `src/texts/` | The words of the site, one file for each language |
+| `src/skills.ts`, `src/links.ts` | The tools in the CV, and the links and logos |
 | `src/routes/{-$lang}/` | The pages. `{-$lang}` is the optional language in the address |
 | `src/tree/` | The landscape and the tree, and how they grow |
 | `src/server/` | The projects pinned on GitHub, and the contact form |
@@ -45,4 +72,4 @@ To publish, open a pull request from `develop` to `main` and merge it with a mer
 
 ## License
 
-The code has the MIT license. My photo, texts and drawings are not included: see [LICENSE](LICENSE). The logos in `public/logos` belong to their universities.
+The code has the MIT license. My photo, texts, drawings and the screenshots are not included: see [LICENSE](LICENSE). The logos in `public/logos` belong to their universities.
