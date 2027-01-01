@@ -12,20 +12,20 @@ const FADE: Keyframe[] = [{ opacity: 0 }, { opacity: 1 }]
 // With no start here, every piece says its own in data-at.
 const KINDS: { select: string; frames: Keyframe[]; lasts: number; start?: number }[] = [
   { select: '.limb', frames: [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], lasts: 700, start: 300 },
+  { select: '.stem', frames: [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }], lasts: 1200, start: 0 },
   { select: '.puff', frames: [{ transform: 'scale(0)' }, { transform: 'scale(1.12)', offset: 0.7 }, { transform: 'scale(1)' }], lasts: 600 },
   { select: '.leaf', frames: [{ transform: 'scale(0) rotate(-50deg)' }, { transform: 'scale(1) rotate(0deg)' }], lasts: 500 },
   { select: '.lamp', frames: FADE, lasts: 400, start: 900 },
   { select: '.glow', frames: FADE, lasts: 500, start: 1300 },
-  // One leaf falls after the branch is whole
+  // One leaf falls after the branch is whole, and is gone before it reaches the text
   {
     select: '.fall',
     frames: [
       { opacity: 0, transform: 'none' },
-      { opacity: 1, transform: 'translate(4px,14px) rotate(30deg)', offset: 0.1 },
-      { transform: 'translate(16px,48px) rotate(90deg)', offset: 0.35 },
-      { transform: 'translate(-12px,100px) rotate(190deg)', offset: 0.65 },
-      { opacity: 1, transform: 'translate(6px,145px) rotate(270deg)', offset: 0.9 },
-      { opacity: 0, transform: 'translate(14px,165px) rotate(300deg)' },
+      { opacity: 1, transform: 'translate(4px,8px) rotate(30deg)', offset: 0.1 },
+      { transform: 'translate(14px,22px) rotate(90deg)', offset: 0.45 },
+      { opacity: 1, transform: 'translate(-6px,36px) rotate(190deg)', offset: 0.8 },
+      { opacity: 0, transform: 'translate(0,46px) rotate(250deg)' },
     ],
     lasts: 2400,
     start: LONGEST,
@@ -63,9 +63,10 @@ export function growTree(page: HTMLElement) {
     for (const animation of parts.flatMap((part) => part.animations)) animation.cancel()
     const width = page.clientWidth
     const phone = width < 700
+    const shoots = [...projects.querySelectorAll('li')]
     const ground = roots.offsetTop
     const column = getComputedStyle(tree)
-    trunkTop = projects.offsetTop + 20
+    trunkTop = tree.offsetTop + (phone ? -44 : 20)
     // styles.css decides where the texts go, and each branch is drawn just above its text
     const branches = jobs.map((job) => tree.offsetTop + job.offsetTop - (phone ? 66 : 70))
     const edge = page.getBoundingClientRect().top
@@ -81,6 +82,11 @@ export function growTree(page: HTMLElement) {
       top: trunkTop,
       ground,
       branches,
+      // A shoot ends under the text of its project, or beside its name on a phone
+      projects: shoots.map(({ offsetLeft, offsetTop, offsetWidth, offsetHeight }) => {
+        const y = projects.offsetTop + offsetTop
+        return phone ? [offsetLeft - 8, y + 21] : [offsetLeft + offsetWidth / 2, y + offsetHeight + 12]
+      }),
       studies: [...roots.querySelectorAll('li')].map((study) => {
         const y = ground + study.offsetTop
         return phone ? [study.offsetLeft + study.clientLeft - 8, y + 12] : [study.offsetLeft + study.offsetWidth / 2, y - 12]
@@ -96,11 +102,18 @@ export function growTree(page: HTMLElement) {
       // First the branch and its leaves, and then the texts, one after another
       animations: [...prepareAll(limbs[i]!), ...[...jobs[i]!.children].map((text, k) => prepare(text, RISE, 550, 1500 + k * 190))],
     }))
-    // The top of the tree opens while the first screen fades
-    parts.push({ y: trunkTop - 20, time: -1, animations: prepareAll(find('#crown')) })
-    const afterIntro = trunkTop + innerHeight * 0.3
-    parts.push({ y: Math.max(afterIntro, tree.offsetTop + 30), time: -1, animations: [prepare(tree.querySelector('h2')!, RISE, 550, 0)] })
-    parts.push({ y: afterIntro, time: -1, animations: [...projects.querySelectorAll('h2, li')].map((text, k) => prepare(text, RISE, 550, k * 350)) })
+    // The top of the tree opens while the first screen fades. Then its shoots grow, each with its project at the end.
+    parts.push({ y: trunkTop - 130, time: -1, animations: prepareAll(find('#crown')) })
+    const afterIntro = intro.offsetHeight + innerHeight * 0.25
+    for (const title of projects.querySelectorAll('h2, p')) parts.push({ y: afterIntro, time: -1, animations: [prepare(title, RISE, 550, 0)] })
+    parts.push({ y: Math.max(afterIntro, trunkTop + 100), time: -1, animations: [prepare(tree.querySelector('h2')!, RISE, 550, 0)] })
+    const drawings = wood.querySelectorAll('.shoot')
+    shoots.forEach((project, i) => {
+      const y = projects.offsetTop + project.offsetTop
+      // On a phone the tree is under the list, so every project waits only for itself
+      const start = phone ? y : Math.min(trunkTop, y + project.offsetHeight + 160)
+      parts.push({ y: Math.max(afterIntro, start), time: -1, animations: [...prepareAll(drawings[i]!), prepare(project, RISE, 550, phone ? 300 : 900)] })
+    })
     parts.push({
       y: ground + 20,
       time: -1,

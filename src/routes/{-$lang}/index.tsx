@@ -51,7 +51,7 @@ function Home() {
           </a>
         </div>
 
-        {/* At the top of the tree */}
+        {/* Above the top of the tree: every project is a new shoot */}
         <section id="projects">
           <h2>{texts.projects}</h2>
           {projects ? (

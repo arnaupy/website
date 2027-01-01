@@ -22,13 +22,20 @@ for (const lang of LANGUAGES) {
     expect(errors).toEqual([])
   })
 
-  test(`${lang}: no text of a job touches a drawing`, async ({ page }, { project }) => {
+  test(`${lang}: no text touches a drawing, also with six projects`, async ({ page }, { project }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     // The narrowest of each design, where the texts need the most lines
     await page.setViewportSize({ width: project.name === 'phone' ? 360 : 768, height: 900 })
     await page.goto(pathOf(lang))
     await page.addStyleTag({ content: '.sway { animation: none !important }' })
     await expect(page.locator('#wood .branch')).toHaveCount(texts.jobs.length)
+    // Six projects with long descriptions, the most that GitHub lets me pin. The page draws the tree again when its size changes.
+    await page.evaluate(() => {
+      const list = document.querySelector('#projects ul')!
+      while (list.children.length < 6) list.append(list.children[0]!.cloneNode(true))
+      for (const text of list.querySelectorAll('span')) text.textContent = 'Stop nodding along to AI. /teach makes it question you until you can explain it yourself. For Claude Code, Codex, Cursor and more.'
+    })
+    await expect(page.locator('#wood .shoot')).toHaveCount(6)
     const touching = await page.evaluate(() => {
       const box = (selector: string) => [...document.querySelectorAll(selector)].map((e) => ({ name: e.textContent, ...e.getBoundingClientRect().toJSON() }) as DOMRect & { name: string })
       const leaves = box('.puff, .leaf')
