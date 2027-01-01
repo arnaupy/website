@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-It works without any configuration. To send the messages of the contact form, copy `.env.example` to `.env` and fill it in.
+It works without any configuration, except the list of projects and the contact form. For those, copy `.env.example` to `.env` and fill it in.
 
 | Command | What it does |
 |---|---|
@@ -28,11 +28,11 @@ It works without any configuration. To send the messages of the contact form, co
 | `src/texts/` | Every word of the site, one file for each language |
 | `src/routes/{-$lang}/` | The pages. `{-$lang}` is the optional language in the address |
 | `src/tree/` | The landscape and the tree, and how they grow |
-| `src/server/` | The list of projects from GitHub, and the contact form |
+| `src/server/` | The projects pinned on GitHub, and the contact form |
 | `src/styles.css` | Sizes and colours, by day and by night |
 
 - **Add a language:** copy `src/texts/en.ts`, translate it, add it to `src/texts/index.ts` and run `npm run pdf`.
-- **Hide a project:** give the repository the topic `hide` on GitHub. The site follows within about an hour.
+- **Choose the projects:** pin them on the GitHub profile. The site follows within about an hour.
 
 ## License
 

@@ -1,4 +1,5 @@
 // Vite turns the TypeScript and React files into files the browser understands.
+import { existsSync } from 'node:fs'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import react from '@vitejs/plugin-react'
 import { nitro } from 'nitro/vite'
@@ -13,6 +14,9 @@ const pages = LANGUAGES.flatMap((lang) => [pathOf(lang), pathOf(lang, '/cv')])
 
 // Vercel says the public address of the site when it builds
 const host = process.env.VERCEL_PROJECT_PRODUCTION_URL
+
+// The keys for your own computer. On Vercel they are in the settings of the project.
+if (existsSync('.env')) process.loadEnvFile('.env')
 
 export default defineConfig({
   define: { __SITE_URL__: JSON.stringify(host ? `https://${host}` : 'http://localhost:3000') },

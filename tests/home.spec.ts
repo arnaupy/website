@@ -111,7 +111,7 @@ test('day and night: it follows the device, and the button is remembered', async
   await expect(background).toHaveCSS('background-color', 'rgb(255, 255, 255)')
 })
 
-test('the projects come from GitHub, without the hidden ones', async ({ page }) => {
+test('the projects are the ones pinned on GitHub, never a private one', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('#projects li a')).toHaveText(['first', 'without-description'])
   await expect(page.getByText('About first')).toBeVisible()

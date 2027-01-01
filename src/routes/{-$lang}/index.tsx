@@ -51,12 +51,12 @@ function Home() {
           </a>
         </div>
 
-        {/* The newest work, at the top of the tree */}
+        {/* At the top of the tree */}
         <section id="projects">
           <h2>{texts.projects}</h2>
           {projects ? (
             <ul>
-              {projects.slice(0, 4).map((project) => (
+              {projects.map((project) => (
                 <li key={project.name}>
                   <a href={project.url}>{project.name}</a>
                   {/* The descriptions come from GitHub, always in English */}
@@ -66,7 +66,7 @@ function Home() {
             </ul>
           ) : (
             <p>
-              {texts.projectsMissing} <a href={`${GITHUB}?tab=repositories`}>{texts.allProjects}</a>
+              {texts.projectsMissing} <a href={GITHUB}>{texts.allProjects}</a>
             </p>
           )}
         </section>
