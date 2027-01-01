@@ -17,25 +17,51 @@ export type Place = {
 const leaf = (x: number, y: number, angle: number, size: number, color: number, at: number, className = 'leaf') =>
   `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(angle)})"><path class="${className}" data-at="${at.toFixed(2)}" fill="var(--leaf${color})" d="M0,0C${n(size * 0.3)},${n(-size * 0.42)} ${n(size * 0.8)},${n(-size * 0.36)} ${n(size)},0C${n(size * 0.8)},${n(size * 0.36)} ${n(size * 0.3)},${n(size * 0.42)} 0,0Z"/></g>`
 
-// x, y and size of the eight circles of a clump, where 1 is its radius
-const PUFFS = [[0, 0, 1], [-0.85, 0.15, 0.72], [0.85, 0.12, 0.74], [-0.45, -0.5, 0.75], [0.48, -0.52, 0.78], [0, 0.35, 0.8], [-1.35, 0.35, 0.45], [1.35, 0.33, 0.46]] as const
+// x, y and size of the circles of a clump, where 1 is its radius
+const PUFFS = [[0, 0, 0.9], [-0.8, 0.18, 0.66], [0.82, 0.14, 0.68], [-0.42, -0.42, 0.66], [0.44, -0.46, 0.7], [0, 0.34, 0.74], [-1.3, 0.36, 0.42], [1.32, 0.34, 0.44], [0.05, -0.72, 0.46], [-0.95, -0.2, 0.42], [1, -0.24, 0.4]] as const
 // The circles are drawn three times, darker and lower first: x, y, size and colour
-const SHADES = [[0, 0.2, 1, 0], [0.05, -0.02, 0.9, 1], [0.24, -0.26, 0.5, 2]] as const
+const SHADES = [[0, 0.16, 1, 0], [0.06, -0.06, 0.84, 1], [0.2, -0.26, 0.36, 2]] as const
 
-/** A round mass of leaves. It opens from `from` (the trunk) outwards: `pace` is the seconds for each pixel. */
+/** The outline of a leaf that is already in its place, to join many in one drawing. */
+function leafShape(x: number, y: number, angle: number, size: number) {
+  const [cos, sin] = [Math.cos(angle) * size, Math.sin(angle) * size]
+  const at = (a: number, b: number) => `${n(x + a * cos - b * sin)},${n(y + a * sin + b * cos)}`
+  return `M${at(0, 0)}C${at(0.3, -0.42)} ${at(0.8, -0.36)} ${at(1, 0)}C${at(0.8, 0.36)} ${at(0.3, 0.42)} ${at(0, 0)}Z`
+}
+/** A circle, drawn in the same direction as the leaves: the other way round, there would be holes where they overlap. */
+const circleShape = (x: number, y: number, r: number) => `M${n(x - r)},${n(y)}a${n(r)},${n(r)} 0 1 1 ${n(r * 2)},0a${n(r)},${n(r)} 0 1 1 ${n(-r * 2)},0Z`
+
+/**
+ * A mass of leaves. It opens from `from` (the trunk) outwards: `pace` is the seconds for each pixel.
+ * Several leaves move together as one drawing. One movement for each leaf made the scroll slow on phones.
+ */
 function clump(x: number, y: number, r: number, random: Random, from: number, start: number, pace: number) {
+  const size = 7 + r * 0.14 // leaves are almost the same size on a big clump and on a small one
+  const puffs = PUFFS.map((p) => [x + (p[0] + (random() - 0.5) * 0.14) * r, y + (p[1] + (random() - 0.5) * 0.14) * r * 0.8, p[2] * r * (0.88 + random() * 0.24)] as const)
+  const puff = (shape: string, color: number, at: number, later: number) => `<path class="puff" data-at="${(start + Math.abs(at - from) * pace + later).toFixed(2)}" fill="var(--leaf${color})" d="${shape}"/>`
+
+  // Leaves that stick out of the edge, all around, three by three
   let svg = ''
-  const puffs = PUFFS.map((p) => [x + p[0] * r, y + p[1] * r * 0.8, p[2] * r * (0.9 + random() * 0.2)] as const)
-  for (let i = 0; i < 9; i++) {
-    const turn = i / 9 + random() * 0.06
-    const [dx, dy] = [Math.cos(turn * 2 * Math.PI) * r, Math.sin(turn * 2 * Math.PI) * r]
-    svg += leaf(x + dx * 1.35, y + dy * 0.85 + r * 0.1, turn * 360 + random() * 30 - 15, r * (0.42 + random() * 0.2), i % 3, start + Math.abs(x + dx - from) * pace + 0.35)
+  const groups = Math.round(4 + r * 0.05)
+  for (let i = 0; i < groups; i++) {
+    let shape = ''
+    const middle = ((i + 0.5) / groups) * 2 * Math.PI
+    for (let k = 0; k < 3; k++) {
+      const turn = ((i + (k + random() * 0.7) / 3) / groups) * 2 * Math.PI
+      shape += leafShape(x + Math.cos(turn) * r * 1.42, y + Math.sin(turn) * r * 0.86 + r * 0.06, turn + random() * 1.2 - 0.6, size * (0.8 + random() * 0.5))
+    }
+    svg += puff(shape, Math.sin(middle) > 0 ? 0 : 1 + (i % 2), x + Math.cos(middle) * r, 0.3)
   }
-  SHADES.forEach(([dx, dy, size, color], i) => {
+  SHADES.forEach(([dx, dy, scale, color], layer) => {
     for (const [px, py, pr] of puffs) {
-      const cx = px + r * dx
-      const at = start + Math.abs(cx - from) * pace + i * 0.1 + random() * 0.08
-      svg += `<circle class="puff" data-at="${at.toFixed(2)}" fill="var(--leaf${color})" cx="${n(cx)}" cy="${n(py + r * dy)}" r="${n(pr * size)}"/>`
+      const [cx, cy, radius] = [px + r * dx, py + r * dy, pr * scale]
+      // Two leaves break the round edge
+      let shape = circleShape(cx, cy, radius)
+      for (let k = 0; k < 2; k++) {
+        const angle = random() * 2 * Math.PI
+        shape += leafShape(cx + Math.cos(angle) * radius * 0.8, cy + Math.sin(angle) * radius * 0.8, angle + random() * 1.4 - 0.7, size * (0.7 + random() * 0.4))
+      }
+      svg += puff(shape, color, cx, layer * 0.1 + random() * 0.08)
     }
   })
   return svg
@@ -45,7 +71,7 @@ const lantern = (x: number, y: number) =>
   `<g class="lamp"><path d="M${n(x)},${n(y)}v12" stroke="var(--bark1)" stroke-width="1.5"/><path d="M${n(x - 7)},${n(y + 14)}h14l-2,17h-10Z" fill="var(--lamp)"/><path d="M${n(x - 9)},${n(y + 14)}l9,-5 9,5Z" fill="var(--bark1)"/></g>` +
   `<g class="glow"><circle cx="${n(x)}" cy="${n(y + 22)}" r="30" fill="#f5c760" opacity=".12"/><circle cx="${n(x)}" cy="${n(y + 22)}" r="17" fill="#f5c760" opacity=".2"/><path d="M${n(x - 5)},${n(y + 16)}h10l-1.5,13h-7Z" fill="#ffdf8a"/></g>`
 
-/** The way of a root from a to b. It bends, and wanders a little. `at` says where it is, from 0 (the beginning) to 1. */
+/** The way of a root or a branch from a to b. It bends, and wanders a little. `at` says where it is, from 0 (the beginning) to 1. */
 function way(a: Point, b: Point, bend: [Point, Point], random: Random) {
   const wave = random() * 6
   const size = Math.hypot(b[0] - a[0], b[1] - a[1])
@@ -59,8 +85,11 @@ function way(a: Point, b: Point, bend: [Point, Point], random: Random) {
   return { at, size }
 }
 
-/** Draws a root that gets thinner along its way, with some thin ones that grow out of it. */
-function root({ at, size }: ReturnType<typeof way>, thick: number, color: string, random: Random, shoots = 0): string {
+/** How thick a piece of wood is along its way, as half of its width. `flare` makes the beginning wider, where a branch joins the trunk. */
+const thickness = (thick: number, t: number, flare = 0) => thick * (1 - t) ** 0.8 * (1 + flare * Math.exp(-t * 14)) + 0.6
+
+/** Draws a root or a branch that gets thinner along its way, with some thin ones that grow out of it. */
+function timber({ at, size }: ReturnType<typeof way>, thick: number, color: string, random: Random, shoots = 0, flare = 0): string {
   const left: string[] = []
   const right: string[] = []
   let svg = ''
@@ -70,7 +99,7 @@ function root({ at, size }: ReturnType<typeof way>, thick: number, color: string
     const [x0, y0] = at(Math.max(0, t - 0.002))
     const [x1, y1] = at(Math.min(1, t + 0.002))
     const length = Math.hypot(x1 - x0, y1 - y0) || 1
-    const half = thick * (1 - t) ** 0.8 + 0.6
+    const half = thickness(thick, t, flare)
     const [dx, dy] = [(-(y1 - y0) / length) * half, ((x1 - x0) / length) * half]
     left.push(`${n(x + dx)},${n(y + dy)}`)
     right.unshift(`${n(x - dx)},${n(y - dy)}`)
@@ -84,7 +113,7 @@ function root({ at, size }: ReturnType<typeof way>, thick: number, color: string
     const long = size * (0.16 + random() * 0.14)
     const end: Point = [from[0] + Math.cos(angle) * long, from[1] + Math.abs(Math.sin(angle)) * long]
     const half: Point = [from[0] + Math.cos(angle - side * 0.3) * long * 0.5, from[1] + Math.abs(Math.sin(angle - side * 0.3)) * long * 0.5]
-    svg += root(way(from, end, [half, half], random), thick * (1 - t) ** 0.8 * 0.6, color, random)
+    svg += timber(way(from, end, [half, half], random), thick * (1 - t) ** 0.8 * 0.6, color, random)
   }
   return `${svg}<path fill="var(--${color})" d="M${left.join(' ')} ${right.join(' ')}Z"/>`
 }
@@ -103,21 +132,21 @@ function drawRoots(middle: number, wide: number, ground: number, studies: Point[
       let t = 0
       while (light.at(t)[1] < y - 30) t += 0.01
       const from = light.at(t)
-      return root(way(from, [x, y], [[from[0] + 2, y - 8], [from[0] + 10, y]], random), 3.5, 'bark1', random)
+      return timber(way(from, [x, y], [[from[0] + 2, y - 8], [from[0] + 10, y]], random), 3.5, 'bark1', random)
     })
     const dark = way(start(-0.4), [8, ground + 150], [below(-0.4, 50), [12, ground + 80]], random)
-    return root(dark, wide * 0.6, 'bark0', random) + arms.join('') + root(light, wide * 0.4, 'bark1', random)
+    return timber(dark, wide * 0.6, 'bark0', random) + arms.join('') + timber(light, wide * 0.4, 'bark1', random)
   }
   // Darker ones behind, that end nowhere
   const reach = studies.at(-1)![0] - middle
   let svg = ''
   for (const [side, deep] of [[-0.3, 150], [0.34, 138]] as const)
-    svg += root(way(start(side * 0.6), [middle + reach * side, ground + deep], [below(side * 0.6, 40), [middle + reach * side * 0.75, ground + deep * 0.5]], random), wide * 0.26, 'bark0', random, 2)
+    svg += timber(way(start(side * 0.6), [middle + reach * side, ground + deep], [below(side * 0.6, 40), [middle + reach * side * 0.75, ground + deep * 0.5]], random), wide * 0.26, 'bark0', random, 2)
   studies.forEach(([x, y], i) => {
     const side = Math.sign(i - (studies.length - 1) / 2) // -1 on the left, 0 in the middle, 1 on the right
     const far = x - middle
     const [from, thick] = side < 0 ? [-0.55, 0.45] : side > 0 ? [0.6, 0.4] : [-0.1, 0.3]
-    svg += root(way(start(from), [x, y], [below(from, 62), [x - far * 0.08, ground + 30]], random), wide * thick, side > 0 ? 'bark1' : 'bark0', random, 3)
+    svg += timber(way(start(from), [x, y], [below(from, 62), [x - far * 0.08, ground + 30]], random), wide * thick, side > 0 ? 'bark1' : 'bark0', random, 3)
   })
   return svg
 }
@@ -136,12 +165,12 @@ function drawShoots(middle: number, top: number, projects: Point[], phone: boole
       // The projects of the upper row are far from the tree, and only get the tip of a shoot
       const fromTree = y > lastRow - 40
       const far = x - middle
-      const from: Point = phone ? [middle, y + 14] : fromTree ? [middle + Math.sign(Math.round(far)) * 22, top - 84] : [x, y + 34]
+      const from: Point = phone ? [middle, y + 14] : fromTree ? [middle + Math.sign(Math.round(far)) * 22, top - 52] : [x, y + 34]
       const bend: [Point, Point] = phone
         ? [[middle + 4, y + 2], [middle + 16, y]]
         : fromTree ? [[from[0] + far * 0.18, y + 46], [x - far * 0.3, y + 34]] : [[x - 3, y + 22], [x + 2, y + 10]]
       const shoot = way(from, [x, y], bend, random)
-      svg += `<g class="limb" style="transform-origin:${n(from[0])}px ${n(from[1])}px">${root(shoot, phone || !fromTree ? 2 : 3.2, 'leaf1', random)}</g>`
+      svg += `<g class="limb" style="transform-origin:${n(from[0])}px ${n(from[1])}px">${timber(shoot, phone || !fromTree ? 2 : 3.2, 'leaf1', random)}</g>`
       // Two leaves open at the tip, like a seedling, and some more along a long shoot
       const [px, py] = shoot.at(phone ? 0.8 : 0.9)
       svg += phone ? leaf(px, py, -75, 13, 2, 0.95) + leaf(px, py, 62, 11, 1, 1.05) : leaf(px, py, -152, 20, 1, 0.95) + leaf(px, py, -28, 20, 2, 1.05)
@@ -156,23 +185,57 @@ export function drawWood({ width, content, top, ground, branches, projects, stud
   const random = randomFrom(5)
   const middle = phone ? 36 : width / 2
 
-  // The trunk: a wavy line that gets thicker towards the ground
-  const trunkX = (y: number) => middle + Math.sin(y / 130) * (phone ? 2 : 5)
+  // The trunk: it bends a little, gets thicker towards the ground, and swells where a branch comes out
+  const trunkX = (y: number) => middle + Math.sin(y / 130) * (phone ? 2 : 6) + Math.sin(y / 58) * (phone ? 0.8 : 2.2)
   const trunkWidth = (y: number) => {
     const t = (y - top) / (ground - top)
-    return (phone ? 4 : 6) + (phone ? 13 : 20) * t + (Math.max(0, t - 0.8) / 0.2) ** 2.4 * (phone ? 8 : 20)
+    const smooth = (phone ? 4 : 6) + (phone ? 13 : 20) * t + (Math.max(0, t - 0.8) / 0.2) ** 2.4 * (phone ? 8 : 20)
+    const uneven = Math.min(1, (ground - y) / 90) * (Math.sin(y / 31) * 0.05 + Math.sin(y / 13) * 0.025) * smooth
+    const joints = branches.reduce((sum, b) => sum + Math.exp(-(((y - b - 42) / 20) ** 2)), 0) * (phone ? 1.6 : 3.5)
+    return smooth + uneven + joints
   }
+  /** A point of the trunk: `part` goes from -1, its left edge, to 1, its right edge. */
+  const inTrunk = (y: number, part: number) => `${n(trunkX(y) + trunkWidth(y) * part)},${n(y)}`
   const ys: number[] = []
-  for (let y = top; y < ground; y += 14) ys.push(y)
+  for (let y = top; y < ground; y += 7) ys.push(y)
   ys.push(ground)
-  const line = (x: (y: number) => number) => ys.map((y) => `${n(x(y))},${n(y)}`)
-  const center = line(trunkX)
-  const rightSide = line((y) => trunkX(y) + trunkWidth(y)).reverse().join(' ')
+  const rightSide = ys.map((y) => inTrunk(y, 1)).reverse().join(' ')
+  // Where the light begins: not a straight line, because the bark is rough. At the ground it has to meet the root.
+  const lightEdge = (y: number) => 0.2 + Math.min(1, (ground - y) / 90) * (Math.sin(y / 23) * 0.1 + Math.sin(y / 9) * 0.05)
+
+  const bark = randomFrom(21)
+  let grooves = ''
+  for (let y = top + 50; y < ground - 70; y += phone ? 26 : 13) {
+    const part = bark() * 1.7 - 0.85
+    const long = 26 + bark() * 60
+    const wide = (0.05 + bark() * 0.07) * (part < 0.2 ? 1 : 0.8)
+    const end = Math.min(ground - 20, y + long)
+    const half = (y + end) / 2
+    grooves += `<path fill="var(--${part < lightEdge(half) ? 'bark2' : 'bark0'})" opacity=".75" d="M${inTrunk(y, part)}Q${inTrunk(half, part + wide + 0.05)} ${inTrunk(end, part + 0.04)}Q${inTrunk(half, part - wide + 0.05)} ${inTrunk(y, part)}Z"/>`
+  }
+  // Two knots, where old branches were
+  for (const [height, part, size] of [[0.36, -0.4, 0.3], [0.7, 0.45, 0.26]] as const) {
+    const y = top + (ground - top) * height
+    const [x, r] = [trunkX(y) + trunkWidth(y) * part, trunkWidth(y) * size]
+    grooves += `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(r)}" ry="${n(r * 1.6)}" fill="var(--bark2)"/><ellipse cx="${n(x + r * 0.15)}" cy="${n(y + r * 0.2)}" rx="${n(r * 0.55)}" ry="${n(r)}" fill="var(--bark0)"/>`
+  }
+
+  // The sap: a golden line that comes down the trunk with the scroll, in a soft zigzag
+  const sap: string[] = []
+  let turn = 0
+  for (let y = top; y <= ground; y += 3) {
+    turn += (3 / (phone ? 84 : 112 + Math.sin(y / 150) * 26)) * 2 * Math.PI // never twice the same length
+    const zigzag = Math.sin(turn) - Math.sin(turn * 3) / 22 // almost a wave, with a hint of a zigzag
+    sap.push(inTrunk(y, zigzag * (0.5 + Math.sin(y / 97) * 0.14) * Math.min(1, (y - top) / 90, (ground - y) / 90)))
+  }
   const trunk =
-    `<path fill="var(--bark0)" d="M${line((y) => trunkX(y) - trunkWidth(y)).join(' ')} ${rightSide}Z"/>` +
-    `<path fill="var(--bark1)" d="M${line((y) => trunkX(y) + trunkWidth(y) * 0.2).join(' ')} ${rightSide}Z"/>` +
-    // The sap: a golden line that comes down the trunk with the scroll
-    `<path id="sap" fill="none" stroke="#f5c760" stroke-width="2.5" stroke-linecap="round" opacity=".9" d="M${center.join(' ')}"/>`
+    `<path fill="var(--bark0)" d="M${ys.map((y) => inTrunk(y, -1)).join(' ')} ${rightSide}Z"/>` +
+    `<path fill="var(--bark1)" d="M${ys.map((y) => inTrunk(y, lightEdge(y))).join(' ')} ${rightSide}Z"/>` +
+    grooves
+  const golden =
+    `<g id="sap" fill="none" stroke="var(--gold)" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="${phone ? 7 : 10}" opacity=".16" d="M${sap.join(' ')}"/><path stroke-width="${phone ? 1.6 : 2.2}" d="M${sap.join(' ')}"/></g>` +
+    // The light at its tip
+    `<g id="tip"><circle r="${phone ? 9 : 13}" fill="var(--gold)" opacity=".22"/><circle r="${phone ? 2.6 : 3.6}" fill="#ffe7a6"/></g>`
 
   const roots = drawRoots(trunkX(ground), trunkWidth(ground), ground, studies, phone, random)
 
@@ -183,31 +246,51 @@ export function drawWood({ width, content, top, ground, branches, projects, stud
       const reach = phone ? width * 0.62 : content * 0.34
       const x = trunkX(y + 40)
       const along = (part: number) => x + side * reach * part
-      const thick = trunkWidth(y + 40) * 0.55 + 3
-      const limb = `<path class="limb" style="transform-origin:${n(x)}px ${n(y + 40)}px" fill="var(--bark0)" d="M${n(x)},${n(y + 40 - thick)} C${n(along(0.35))},${n(y + 22)} ${n(along(0.6))},${n(y + 14)} ${n(along(1))},${n(y - 8)} C${n(along(0.6))},${n(y + 24)} ${n(along(0.35))},${n(y + 36)} ${n(x)},${n(y + 42 + thick)}Z"/>`
+      const thick = trunkWidth(y + 40) * 0.42 + 2.5
+      // The branch leaves the trunk upwards, bends and goes on almost flat
+      const branch = way([x, y + 42], [along(1), y - 12], [[along(0.22), y + 16], [along(0.6), y + 22]], random)
+      // Its light side is above
+      const light = { ...branch, at: (t: number): Point => [branch.at(t)[0], branch.at(t)[1] - thickness(thick, t, 0.9) * 0.42] }
+
+      const size = phone ? 0.72 : 1
+      const clumps = [[1.02, 12, 27], [0.46, 8, 22], [0.84, 30, 31], [0.63, 30, 30], [0.74, 8, 26]] as const
+      // A twig goes from the branch into every clump
+      const twigs = clumps.map(([part, up]) => {
+        const from = branch.at(Math.max(0.12, part - 0.26))
+        const to: Point = [along(part), y - up + 4]
+        return timber(way(from, to, [[from[0] + (to[0] - from[0]) * 0.5, from[1] - 3], [to[0] - side * 8, to[1] + 12]], random), thick * 0.34, 'bark0', random)
+      })
+      const limb = `<g class="limb" style="transform-origin:${n(x)}px ${n(y + 42)}px">${twigs.join('')}${timber(branch, thick, 'bark0', random, 0, 0.9)}${timber(light, thick * 0.4, 'bark1', random, 0, 0.6)}</g>`
 
       let leaves = ''
       for (let k = 0; k < 9; k++) {
-        const part = 0.3 + k * 0.075
+        const part = 0.34 + k * 0.07
         const angle = (side > 0 ? 0 : 180) + (k % 2 ? -1 : 1) * (48 + random() * 22)
-        leaves += leaf(along(part), y + 36 - 46 * part * part - 4 * part, angle, 11 + random() * 5, 1 + (k % 2), 0.55 + part * 0.45)
+        leaves += leaf(...branch.at(part), angle, 10 + random() * 5, 1 + (k % 2), 0.55 + part * 0.45)
       }
-      const size = phone ? 0.72 : 1
-      for (const [part, up, r] of [[0.98, 14, 34], [0.5, 4, 26], [0.75, 28, 40]] as const)
-        leaves += clump(along(part), y - up, r * size, random, x, 0.55, 0.75 / reach)
+      for (const [part, up, r] of clumps) leaves += clump(along(part), y - up, r * size, random, x, 0.55, 0.75 / reach)
+      const hook = branch.at(0.24)
 
       const falling = leaf(Math.min(width - 14, Math.max(4, along(1.12))), y + 6, 30, 11, 2, 0, 'fall')
-      return `<g class="branch">${limb}${lantern(along(0.25), y + 27)}<g class="sway" style="transform-origin:${n(along(0.3))}px ${n(y + 24)}px;animation-delay:${-i * 1.7}s">${leaves}</g>${falling}</g>`
+      return `<g class="branch">${limb}${lantern(hook[0], hook[1] + thickness(thick, 0.24) - 1)}<g class="sway" style="transform-origin:${n(along(0.3))}px ${n(y + 24)}px;animation-delay:${-i * 1.7}s">${leaves}</g>${falling}</g>`
     })
     .join('')
 
   const r = phone ? 25 : 60
   const crownY = top + (phone ? 8 : -6)
   const pace = 0.5 / (r * 2.4)
+  const forks = ([[-1.15, 0.5], [-0.5, 0], [0.55, -0.05], [1.2, 0.45]] as const)
+    .map(([dx, dy], i) => {
+      const from: Point = [trunkX(top + r * (1.5 - (i % 3) * 0.12)), top + r * (1.5 - (i % 3) * 0.12)]
+      const to: Point = [middle + r * dx, crownY + r * dy]
+      return timber(way(from, to, [[from[0] + r * dx * 0.12, from[1] - r * 0.4], [to[0] - r * dx * 0.2, to[1] + r * 0.35]], random), trunkWidth(top + r) * 0.62, dx > 0 ? 'bark1' : 'bark0', random)
+    })
+    .join('')
   const crown =
-    clump(middle - r * (phone ? 0 : 1.1), crownY + r * 0.5, r * 0.85, random, middle, 0.1, pace) +
-    clump(middle + r * 1.15, crownY + r * 0.45, r * 0.85, random, middle, 0.1, pace) +
-    clump(middle + r * 0.05, crownY - r * 0.35, r, random, middle, 0.3, pace)
+    clump(middle - r * (phone ? 0.1 : 1.15), crownY + r * 0.42, r * 0.78, random, middle, 0.1, pace) +
+    clump(middle + r * 1.18, crownY + r * 0.38, r * 0.78, random, middle, 0.1, pace) +
+    clump(middle - r * 0.35, crownY - r * 0.2, r * 0.85, random, middle, 0.2, pace) +
+    clump(middle + r * 0.42, crownY - r * 0.48, r * 0.86, random, middle, 0.3, pace)
 
-  return `<g id="root-wood">${roots}</g>${trunk}${limbs}${drawShoots(middle, top, projects, phone, randomFrom(9))}<g id="crown"><g class="sway" style="transform-origin:${n(middle)}px ${n(crownY + r)}px">${crown}</g></g>`
+  return `<g id="root-wood">${roots}</g>${limbs}${trunk}${golden}${drawShoots(middle, top, projects, phone, randomFrom(9))}<g id="crown"><g class="limb" style="transform-origin:${n(middle)}px ${n(top + r * 1.5)}px">${forks}</g><g class="sway" style="transform-origin:${n(middle)}px ${n(crownY + r)}px">${crown}</g></g>`
 }

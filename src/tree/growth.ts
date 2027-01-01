@@ -54,8 +54,11 @@ export function growTree(page: HTMLElement) {
   const jobs = [...tree.querySelectorAll<HTMLElement>('li')]
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
-  let parts: { y: number; time: number; animations: Animation[] }[] = []
+  // `drawing` is what the part draws, and `end` the height on the page where nothing of it is left
+  let parts: { y: number; time: number; animations: Animation[]; drawing?: SVGElement; end?: number }[] = []
   let trunkTop = 0
+  let sap: SVGPathElement[] = []
+  let sapLength = 0
   let current = scrollY + innerHeight // the bottom of the screen, which follows the scroll with a little delay
   let frame = 0
 
@@ -93,17 +96,21 @@ export function growTree(page: HTMLElement) {
       }),
       phone,
     })
+    sap = [...wood.querySelectorAll<SVGPathElement>('#sap path')]
+    sapLength = sap[0]!.getTotalLength()
     if (calm) return // the whole tree, without movement
 
-    const limbs = wood.querySelectorAll('.branch')
+    const limbs = wood.querySelectorAll<SVGElement>('.branch')
     parts = branches.map((y, i) => ({
       y: y + 30,
       time: -1,
+      drawing: limbs[i]!,
+      end: y + 200,
       // First the branch and its leaves, and then the texts, one after another
       animations: [...prepareAll(limbs[i]!), ...[...jobs[i]!.children].map((text, k) => prepare(text, RISE, 550, 1500 + k * 190))],
     }))
     // The top of the tree opens while the first screen fades. Then its shoots grow, each with its project at the end.
-    parts.push({ y: trunkTop - 130, time: -1, animations: prepareAll(find('#crown')) })
+    parts.push({ y: trunkTop - 130, time: -1, drawing: find<SVGElement>('#crown'), end: trunkTop + 200, animations: prepareAll(find('#crown')) })
     const afterIntro = intro.offsetHeight + innerHeight * 0.25
     for (const title of projects.querySelectorAll('h2, p')) parts.push({ y: afterIntro, time: -1, animations: [prepare(title, RISE, 550, 0)] })
     parts.push({ y: Math.max(afterIntro, trunkTop + 100), time: -1, animations: [prepare(tree.querySelector('h2')!, RISE, 550, 0)] })
@@ -131,6 +138,8 @@ export function growTree(page: HTMLElement) {
     const distance = limit(innerHeight * 0.42, 240, 520) // pixels of scroll for one part
     for (const part of parts) {
       const time = limit(((line - part.y) / distance) * LONGEST, 0, LONGEST * 2)
+      // Leaves are many: the ones that are not on the screen are taken out of the drawing, to scroll smoothly on slow phones
+      if (part.drawing) part.drawing.style.display = time === 0 || part.end! < current - innerHeight * 1.2 ? 'none' : ''
       if (time === part.time) continue
       part.time = time
       for (const animation of part.animations) animation.currentTime = time
@@ -143,10 +152,16 @@ export function growTree(page: HTMLElement) {
     intro.style.setProperty('--veil', `${1 - limit((screens - 0.15) / 0.4, 0, 1)}`)
     intro.style.pointerEvents = screens > 0.25 ? 'none' : ''
 
-    const sap = find<SVGPathElement>('#sap')
-    const length = sap.getTotalLength()
-    sap.style.strokeDasharray = `${length}`
-    sap.style.strokeDashoffset = `${length * (1 - limit((line - trunkTop) / (roots.offsetTop + 14 - trunkTop), 0, 1))}`
+    // The sap comes down with the scroll, with a light at its tip
+    const done = sapLength * limit((line - trunkTop) / (roots.offsetTop - trunkTop), 0, 1)
+    for (const path of sap) {
+      path.style.strokeDasharray = `${sapLength}`
+      path.style.strokeDashoffset = `${sapLength - done}`
+    }
+    const tip = sap[0]!.getPointAtLength(done)
+    const light = find<SVGElement>('#tip')
+    light.style.transform = `translate(${tip.x}px,${tip.y}px)`
+    light.style.opacity = done > 0 && done < sapLength ? '1' : '0'
   }
 
   function follow() {

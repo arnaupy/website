@@ -32,6 +32,7 @@
   --leaf2: light-dark(#629a6e, #5fa283);
   --bark0: light-dark(#4b392d, #3b3430);
   --bark1: light-dark(#6b523f, #5c4d42);
+  --bark2: light-dark(#38291f, #2a2422);
   --lamp: light-dark(#234d47, #3a4a45);
 
   --serif: 'Newsreader Variable', Georgia, serif;
@@ -143,7 +144,7 @@ footer a { padding-block: 8px; }
 
 /* The moving parts of the drawing (src/tree) */
 .puff { transform-box: fill-box; transform-origin: center; }
-.fall { opacity: 0; }
+.fall, #tip { opacity: 0; }
 .sway { animation: sway 6s ease-in-out infinite alternate; }
 @keyframes sway { from { transform: rotate(-1deg); } to { transform: rotate(1.1deg); } }
 
