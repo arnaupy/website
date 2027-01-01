@@ -1,0 +1,16 @@
+# Dependencies and build output
+node_modules/
+.output/
+.vercel/
+.tanstack/
+.nitro/
+*.tsbuildinfo
+
+# Local configuration and secrets (only the example is shared)
+.env
+.env.*
+!.env.example
+
+# Test results
+test-results/
+playwright-report/
