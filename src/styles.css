@@ -25,7 +25,6 @@
   --land4: light-dark(#123d3e, #0b2127);
   --land5: light-dark(#0a272b, #07151a);
   --window: light-dark(#f6e3a1, #ffd27a);
-  --halo: light-dark(#7fa694, #f4efcf);
 
   /* The tree */
   --leaf0: light-dark(#225c4c, #1f5450);
@@ -78,7 +77,7 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 5px; 
 .home section, footer { position: relative; padding-inline: var(--side); }
 
 /* The first screen: black by day and by night, with the texts on the left and the photo on the right */
-.intro { --ink: #edf3e8; --when: #f5c760; --halo: #f4efcf; position: relative; z-index: 1; display: flex; flex-direction: column; min-height: max(560px, 100svh); padding: 14px var(--side) 22px; background: rgb(4 7 7 / var(--veil, 1)); color: var(--ink); }
+.intro { --ink: #edf3e8; --when: #f5c760; position: relative; z-index: 1; display: flex; flex-direction: column; min-height: max(560px, 100svh); padding: 14px var(--side) 22px; background: rgb(4 7 7 / var(--veil, 1)); color: var(--ink); }
 .intro > * { opacity: var(--shown, 1); }
 /* With the tree moving, it stays in place while it fades. growth.ts writes --shown (how much its texts are seen),
    --veil (how much the black covers) and --stick (for screens lower than the texts). */
@@ -88,7 +87,7 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 5px; 
 .hero .role { margin-top: 20px; color: var(--when); font-size: 20px; font-weight: 600; }
 .hero p { max-width: 25em; margin-top: 8px; font-size: 19px; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: 30px; }
-.face { width: 280px; height: 280px; margin: 58px; border-radius: 50%; box-shadow: 0 0 0 27px color-mix(in srgb, var(--halo) 19%, transparent), 0 0 0 58px color-mix(in srgb, var(--halo) 7%, transparent); }
+.face { width: 288px; height: 288px; border-radius: 50%; }
 .more { display: grid; justify-items: center; gap: 4px; align-self: center; padding: 8px 16px; font-size: 16px; text-decoration: none; }
 .more:hover { text-decoration: underline; }
 .more svg { animation: nod 1.6s ease-in-out infinite alternate; }
@@ -154,7 +153,7 @@ footer a { padding-block: 8px; }
   #projects { min-height: 0; margin: 0; padding: 18px var(--side) 34px 84px; }
   #projects h2 { margin-left: 26px; }
   #projects ul { margin-top: 28px; }
-  .face { order: -1; justify-self: end; width: 168px; height: 168px; margin: 32px; box-shadow: 0 0 0 15px color-mix(in srgb, var(--halo) 19%, transparent), 0 0 0 32px color-mix(in srgb, var(--halo) 7%, transparent); }
+  .face { order: -1; width: 168px; height: 168px; }
   #experience { height: calc(320px + var(--jobs) * 312px); }
   #experience h2 { left: 84px; }
   #experience li, #experience li:nth-child(even) { top: calc(216px + var(--i) * 312px); left: 84px; width: calc(100% - 106px); }
