@@ -49,7 +49,7 @@ const limit = (value: number, low: number, high: number) => Math.max(low, Math.m
 /** Starts everything inside `page` (the element of the home page) and returns a function that stops it. */
 export function growTree(page: HTMLElement) {
   const find = <T extends Element = HTMLElement>(selector: string) => page.querySelector<T>(selector)!
-  const [land, wood, tree, roots] = [find('#land'), find('#wood'), find('#experience'), find('#roots')]
+  const [land, wood, projects, tree, roots] = [find('#land'), find('#wood'), find('#projects'), find('#experience'), find('#roots')]
   const jobs = [...tree.querySelectorAll<HTMLElement>('li')]
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -66,11 +66,11 @@ export function growTree(page: HTMLElement) {
     const phone = width < 700
     const ground = roots.offsetTop
     const column = getComputedStyle(tree)
-    trunkTop = tree.offsetTop + 20
+    trunkTop = projects.offsetTop + 20
     // styles.css decides where the texts go, and each branch is drawn just above its text
     const branches = jobs.map((job) => tree.offsetTop + job.offsetTop - (phone ? 66 : 70))
     const edge = page.getBoundingClientRect().top
-    const texts = [...page.querySelectorAll('.top a, .hero > *, #experience h2, #experience li')].map((text) => {
+    const texts = [...page.querySelectorAll('.top a, .hero > *, #projects h2, #projects li, #experience h2, #experience li')].map((text) => {
       const { left, right, top, bottom } = text.getBoundingClientRect()
       return { left, right, top: top - edge, bottom: bottom - edge }
     })
@@ -82,6 +82,10 @@ export function growTree(page: HTMLElement) {
       top: trunkTop,
       ground,
       branches,
+      studies: [...roots.querySelectorAll('li')].map((study) => {
+        const y = ground + study.offsetTop
+        return phone ? [study.offsetLeft + study.clientLeft - 8, y + 12] : [study.offsetLeft + study.offsetWidth / 2, y - 12]
+      }),
       phone,
     })
     if (calm) return // the whole tree, without movement
@@ -93,11 +97,12 @@ export function growTree(page: HTMLElement) {
       // First the branch and its leaves, and then the texts, one after another
       animations: [...prepareAll(limbs[i]!), ...[...jobs[i]!.children].map((text, k) => prepare(text, RISE, 550, 1500 + k * 190))],
     }))
+    parts.push({ y: trunkTop + 60, time: -1, animations: [...projects.querySelectorAll('h2, li')].map((text, k) => prepare(text, RISE, 550, k * 350)) })
     parts.push({
       y: ground + 20,
       time: -1,
       animations: [
-        prepare(find('#root-wood'), [{ transform: 'scale(.3,0)' }, { transform: 'scale(1,1)' }], 1300, 0),
+        prepare(find('#root-wood'), [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }], 1500, 0),
         ...[...roots.querySelectorAll('li')].map((text, k) => prepare(text, RISE, 550, 1100 + k * 300)),
       ],
     })
@@ -144,7 +149,7 @@ export function growTree(page: HTMLElement) {
   const opening = setTimeout(() => {
     for (const animation of crown) animation.play()
     crownOpened = true
-  }, 300)
+  }, 900) // after the photo and the name (styles.css)
 
   return () => {
     resize.disconnect()

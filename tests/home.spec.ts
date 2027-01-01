@@ -34,7 +34,7 @@ for (const lang of LANGUAGES) {
       const leaves = box('.puff, .leaf')
       // The mountains are the first drawing after the stars, and their highest point is enough
       const mountains = box('#land > path')[0]!
-      return box('#experience h2, #experience li > *')
+      return box('#projects h2, #projects li > *, #experience h2, #experience li > *')
         .filter((t) => t.bottom > mountains.top || leaves.some((l) => t.left < l.right && t.right > l.left && t.top < l.bottom && t.bottom > l.top))
         .map((t) => t.name)
     })

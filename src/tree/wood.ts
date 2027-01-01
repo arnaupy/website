@@ -1,6 +1,6 @@
 // The tree: roots, trunk, one branch for each job, and the crown.
 // Every part that grows has a class (growth.ts says how it moves) and data-at, the moment when it starts, in seconds.
-import { n, type Random, randomFrom } from './shapes.ts'
+import { n, type Point, type Random, randomFrom } from './shapes.ts'
 
 export type Place = {
   width: number // of the page
@@ -8,6 +8,7 @@ export type Place = {
   top: number // where the trunk begins
   ground: number // where the earth begins
   branches: number[] // the height of each branch
+  studies: Point[] // where a root ends, one for each study
   phone: boolean
 }
 
@@ -43,19 +44,81 @@ const lantern = (x: number, y: number) =>
   `<g class="lamp"><path d="M${n(x)},${n(y)}v12" stroke="var(--bark1)" stroke-width="1.5"/><path d="M${n(x - 7)},${n(y + 14)}h14l-2,17h-10Z" fill="var(--lamp)"/><path d="M${n(x - 9)},${n(y + 14)}l9,-5 9,5Z" fill="var(--bark1)"/></g>` +
   `<g class="glow"><circle cx="${n(x)}" cy="${n(y + 22)}" r="30" fill="#f5c760" opacity=".12"/><circle cx="${n(x)}" cy="${n(y + 22)}" r="17" fill="#f5c760" opacity=".2"/><path d="M${n(x - 5)},${n(y + 16)}h10l-1.5,13h-7Z" fill="#ffdf8a"/></g>`
 
-export function drawWood({ width, content, top, ground, branches, phone }: Place) {
+/** One root: a line from a to b that bends, wanders a little and gets thinner. Thin ones grow out of it. */
+function root(a: Point, b: Point, bend: [Point, Point], thick: number, color: number, random: Random, shoots: number): string {
+  const wave = random() * 6
+  const size = Math.hypot(b[0] - a[0], b[1] - a[1])
+  const at = (t: number): Point => {
+    const u = 1 - t
+    const curve = (i: 0 | 1) => u ** 3 * a[i] + 3 * u * u * t * bend[0][i] + 3 * u * t * t * bend[1][i] + t ** 3 * b[i]
+    // It wanders in the middle, and not at the ends
+    const wander = Math.sin(t * 11 + wave) * Math.sin(t * Math.PI) * size * 0.018
+    return [curve(0) + wander, curve(1) + wander]
+  }
+  const left: string[] = []
+  const right: string[] = []
+  let svg = ''
+  for (let i = 0; i <= 24; i++) {
+    const t = i / 24
+    const [x, y] = at(t)
+    const [x0, y0] = at(Math.max(0, t - 0.02))
+    const [x1, y1] = at(Math.min(1, t + 0.02))
+    const length = Math.hypot(x1 - x0, y1 - y0) || 1
+    const half = thick * (1 - t) ** 0.8 + 0.6
+    const [dx, dy] = [(-(y1 - y0) / length) * half, ((x1 - x0) / length) * half]
+    left.push(`${n(x + dx)},${n(y + dy)}`)
+    right.unshift(`${n(x - dx)},${n(y - dy)}`)
+  }
+  for (let k = 0; k < shoots; k++) {
+    const t = 0.25 + (k + random() * 0.6) * (0.6 / shoots)
+    const from = at(t)
+    const ahead = at(t + 0.1)
+    const side = k % 2 ? 1 : -1
+    const angle = Math.atan2(ahead[1] - from[1], ahead[0] - from[0]) + side * (0.45 + random() * 0.35)
+    const long = size * (0.16 + random() * 0.14)
+    const end: Point = [from[0] + Math.cos(angle) * long, from[1] + Math.abs(Math.sin(angle)) * long]
+    const half: Point = [from[0] + Math.cos(angle - side * 0.3) * long * 0.5, from[1] + Math.abs(Math.sin(angle - side * 0.3)) * long * 0.5]
+    svg += root(from, end, [half, half], thick * (1 - t) ** 0.8 * 0.6, color, random, 0)
+  }
+  return `${svg}<path fill="var(--bark${color})" d="M${left.join(' ')} ${right.join(' ')}Z"/>`
+}
+
+/** `wide` is half the width of the trunk at the ground: the roots come out of all of it. */
+function drawRoots(middle: number, wide: number, ground: number, studies: Point[], phone: boolean, random: Random) {
+  const start = (part: number): Point => [middle + wide * part, ground - 4]
+  if (phone) {
+    // One root goes down beside the texts, and sends an arm to each study
+    const last = studies.at(-1)![1]
+    const arms = studies.map(([x, y]) => root([middle - 1, y - 40], [x, y], [[middle + 2, y - 10], [middle + 14, y]], 4, 1, random, 0))
+    const main = root(start(0.25), [middle - 2, last + 70], [[middle + 4, ground + 90], [middle - 4, last - 40]], wide * 0.7, 1, random, 0)
+    const side = root(start(-0.5), [8, ground + 150], [[middle - 14, ground + 40], [12, ground + 70]], wide * 0.5, 0, random, 0)
+    return arms.join('') + main + side
+  }
+  // Darker ones behind, that end nowhere
+  const reach = studies.at(-1)![0] - middle
+  let svg = ''
+  for (const [side, deep] of [[-0.62, 74], [-0.3, 150], [0.36, 138], [0.7, 66]] as const)
+    svg += root(start(side), [middle + reach * side, ground + deep], [[middle + reach * side * 0.35, ground + 16], [middle + reach * side * 0.75, ground + deep * 0.45]], wide * 0.26, 0, random, 2)
+  studies.forEach(([x, y], i) => {
+    const part = (i / (studies.length - 1)) * 2 - 1 // from -1, the first, to 1, the last
+    const far = x - middle
+    svg += root(start(part * 0.6), [x, y], [[middle + far * 0.3 + wide * part * 0.5, ground + 46], [x - far * 0.04, ground + 60]], wide * 0.4, part > 0 ? 1 : 0, random, 3) // the same colour as its side of the trunk
+  })
+  return svg
+}
+
+export function drawWood({ width, content, top, ground, branches, studies, phone }: Place) {
   const random = randomFrom(5)
-  const left = (width - content) / 2
   const middle = phone ? 36 : width / 2
 
   // The trunk: a wavy line that gets thicker towards the ground
   const trunkX = (y: number) => middle + Math.sin(y / 130) * (phone ? 2 : 5)
   const trunkWidth = (y: number) => {
     const t = (y - top) / (ground - top)
-    return (phone ? 4 : 6) + (phone ? 13 : 20) * t + (Math.max(0, t - 0.8) / 0.2) ** 2.4 * (phone ? 12 : 30)
+    return (phone ? 4 : 6) + (phone ? 13 : 20) * t + (Math.max(0, t - 0.8) / 0.2) ** 2.4 * (phone ? 8 : 20)
   }
   const ys: number[] = []
-  for (let y = top; y <= ground + 14; y += 14) ys.push(y)
+  for (let y = top; y <= ground + 8; y += 14) ys.push(y)
   const line = (x: (y: number) => number) => ys.map((y) => `${n(x(y))},${n(y)}`)
   const center = line(trunkX)
   const rightSide = line((y) => trunkX(y) + trunkWidth(y)).reverse().join(' ')
@@ -65,23 +128,7 @@ export function drawWood({ width, content, top, ground, branches, phone }: Place
     // The sap: a golden line that comes down the trunk with the scroll
     `<path id="sap" fill="none" stroke="#f5c760" stroke-width="2.5" stroke-linecap="round" opacity=".9" d="M${center.join(' ')}"/>`
 
-  // Three roots end at the studies, and some thin ones only fill the ground
-  const earth = ground + 10
-  const ends = phone
-    ? [[middle + 34, earth + 118], [middle + 30, earth + 210], [middle + 34, earth + 300]]
-    : [[left + content * 0.16, ground + 196], [left + content * 0.49, ground + 196], [left + content * 0.8, ground + 196]]
-  let roots = ends
-    .map(([x, y], i) => {
-      const from = middle + (phone ? 0 : (i - 1) * 14)
-      const b = phone ? 6 : 10
-      return `<path fill="var(--bark1)" d="M${n(from - b)},${n(earth - 6)} C${n(from - b)},${n(earth + 70)} ${n(x!)},${n(y! - 110)} ${n(x!)},${n(y!)} C${n(x! + 3)},${n(y! - 96)} ${n(from + b)},${n(earth + 84)} ${n(from + b)},${n(earth - 6)}Z"/>`
-    })
-    .join('')
-  if (!phone)
-    for (const [side, deep] of [[-0.36, 90], [-0.1, 120], [0.14, 112], [0.42, 84]] as const) {
-      const x = content * side
-      roots += `<path fill="var(--bark0)" d="M${n(middle - 7)},${n(earth - 4)} C${n(middle + x * 0.3)},${n(earth + 20)} ${n(middle + x * 0.7)},${n(earth + deep * 0.5)} ${n(middle + x)},${n(earth + deep)} C${n(middle + x * 0.72)},${n(earth + deep * 0.72)} ${n(middle + x * 0.3)},${n(earth + 40)} ${n(middle + 9)},${n(earth - 4)}Z"/>`
-    }
+  const roots = drawRoots(middle, trunkWidth(ground), ground, studies, phone, random)
 
   const limbs = branches
     .map((y, i) => {
@@ -116,5 +163,5 @@ export function drawWood({ width, content, top, ground, branches, phone }: Place
     clump(middle + r * 1.15, crownY + r * 0.45, r * 0.85, random, middle, 0.1, pace) +
     clump(middle + r * 0.05, crownY - r * 0.35, r, random, middle, 0.3, pace)
 
-  return `<g id="root-wood" style="transform-origin:${n(middle)}px ${n(earth - 4)}px">${roots}</g>${trunk}${limbs}<g id="crown"><g class="sway" style="transform-origin:${n(middle)}px ${n(crownY + r)}px">${crown}</g></g>`
+  return `<g id="root-wood">${roots}</g>${trunk}${limbs}<g id="crown"><g class="sway" style="transform-origin:${n(middle)}px ${n(crownY + r)}px">${crown}</g></g>`
 }

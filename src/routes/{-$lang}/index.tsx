@@ -30,7 +30,9 @@ function Home() {
       </div>
       <main>
         <section className="hero">
+          <img className="face" src="/photo.png" alt={texts.photo} width={288} height={288} />
           <h1>Arnau Pérez</h1>
+          <p className="role">{texts.jobs[0]!.role}</p>
           <p>{texts.intro}</p>
           <div className="actions">
             <a className="button" href="#contact">
@@ -38,7 +40,26 @@ function Home() {
             </a>
             <a href={pathOf(lang, '/cv')}>{texts.seeCv}</a>
           </div>
-          <img className="face" src="/photo.png" alt={texts.photo} width={288} height={288} />
+        </section>
+
+        {/* The newest work, at the top of the tree */}
+        <section id="projects">
+          <h2>{texts.projects}</h2>
+          {projects ? (
+            <ul>
+              {projects.slice(0, 4).map((project) => (
+                <li key={project.name}>
+                  <a href={project.url}>{project.name}</a>
+                  {/* The descriptions come from GitHub, always in English */}
+                  <span lang="en">{project.description}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>
+              {texts.projectsMissing} <a href={`${GITHUB}?tab=repositories`}>{texts.allProjects}</a>
+            </p>
+          )}
         </section>
 
         <section id="experience" style={{ '--jobs': texts.jobs.length } as CSSProperties}>
@@ -69,25 +90,6 @@ function Home() {
                 </li>
               ))}
             </ul>
-          </section>
-
-          <section id="projects">
-            <h2>{texts.projects}</h2>
-            {projects ? (
-              <ul>
-                {projects.map((project) => (
-                  <li key={project.name}>
-                    <a href={project.url}>{project.name}</a>
-                    {/* The descriptions come from GitHub, always in English */}
-                    <span lang="en">{project.description}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p>
-                {texts.projectsMissing} <a href={`${GITHUB}?tab=repositories`}>{texts.allProjects}</a>
-              </p>
-            )}
           </section>
 
           <section id="contact">
