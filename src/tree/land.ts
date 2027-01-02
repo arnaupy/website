@@ -95,6 +95,13 @@ function cabin(x: number, y: number) {
 /** How high the highest mountain is. */
 export const mountains = (width: number) => (width < 700 ? 315 : Math.min(660, Math.max(430, width * 0.36)))
 
+/** The colours of a gradient that begins and ends little by little. Where one begins suddenly, the eye sees a line. */
+const soft = (color: string, from: number, to: number) =>
+  Array.from({ length: 9 }, (_, i) => {
+    const part = i / 8
+    return `<stop offset="${part}" stop-color="var(--${color})" stop-opacity="${(from + (to - from) * part * part * (3 - 2 * part)).toFixed(3)}"/>`
+  }).join('')
+
 export type Box = { left: number; right: number; top: number; bottom: number }
 
 /** `ground` is the height on the page where the earth begins, and `deep` where it gets darker. No star goes inside `texts`, where it looks like an accent, and no mountain reaches them. */
@@ -114,7 +121,7 @@ export function drawLand(width: number, height: number, ground: number, deep: nu
   const left = phone ? -470 : (width - wide) / 2
   const tall = mountains(width)
   // The shade on the mountains is lost in the mist below
-  defs += `<linearGradient id="shade" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${n(ground - tall * 0.85)}" y2="${n(ground - tall * 0.25)}"><stop stop-color="var(--land2)"/><stop offset="1" stop-color="var(--land2)" stop-opacity="0"/></linearGradient>`
+  defs += `<linearGradient id="shade" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${n(ground - tall * 0.85)}" y2="${n(ground - tall * 0.25)}">${soft('land2', 1, 0)}</linearGradient>`
   const onPage = (points: Point[]) => points.map(([x, y]): Point => [left + x * wide, ground - y * tall])
   /** How much of its height a mountain can have to stay under the texts: 1 is all of it. */
   const room = (line: Point[]) => {
@@ -156,7 +163,7 @@ export function drawLand(width: number, height: number, ground: number, deep: nu
     }
     if (mist) {
       const [from, to] = ridges ? [0.62, 0.15] : [0.5, 0.05]
-      defs += `<linearGradient id="mist${i}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${n(ground - tall * from)}" y2="${n(ground - tall * to)}"><stop stop-color="var(--mist)" stop-opacity="0"/><stop offset="1" stop-color="var(--mist)" stop-opacity="${mist}"/></linearGradient>`
+      defs += `<linearGradient id="mist${i}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${n(ground - tall * from)}" y2="${n(ground - tall * to)}">${soft('mist', 0, mist)}</linearGradient>`
       svg += `<path d="${shape}" fill="url(#mist${i})"/>`
     }
     if (home) svg += cabin(width * home, heightAt(points, width * home) + 5)
