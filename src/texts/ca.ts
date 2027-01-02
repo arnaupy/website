@@ -93,6 +93,7 @@ export const ca: Texts = {
     sending: 'Enviant',
     sent: "Gràcies. El teu missatge s'ha enviat.",
     failed: "No s'ha pogut enviar el missatge. Escriu-me per correu, si us plau.",
+    limited: "Has enviat diversos missatges en poc temps. Torna-ho a provar d'aquí a 10 minuts o escriu-me per correu, si us plau.",
     privacy: 'Només faig servir el teu correu per respondre\'t. Aquest web no desa el teu missatge.',
   },
 

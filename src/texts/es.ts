@@ -93,6 +93,7 @@ export const es: Texts = {
     sending: 'Enviando',
     sent: 'Gracias. Tu mensaje se ha enviado.',
     failed: 'No se ha podido enviar el mensaje. Escríbeme por correo, por favor.',
+    limited: 'Has enviado varios mensajes en poco tiempo. Vuelve a intentarlo en 10 minutos o escríbeme por correo, por favor.',
     privacy: 'Solo uso tu correo para responderte. Esta web no guarda tu mensaje.',
   },
 
