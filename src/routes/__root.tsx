@@ -10,9 +10,9 @@ export const Route = createRootRoute({
     meta: [{ charSet: 'utf-8' }, { name: 'viewport', content: 'width=device-width, initial-scale=1' }],
     links: [
       { rel: 'stylesheet', href: styles },
-      // My face, 180 x 180: the size that an iPhone asks for
+      // My face in a circle. The iPhone gets a square one, because it cuts the corners itself and paints transparent ones black.
       { rel: 'icon', type: 'image/png', href: '/icon.png' },
-      { rel: 'apple-touch-icon', href: '/icon.png' },
+      { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
     ],
     // Counts the visits without cookies. Vercel serves this file, so it only exists there.
     scripts: __ON_VERCEL__ ? [{ src: '/_vercel/insights/script.js', defer: true }] : [],

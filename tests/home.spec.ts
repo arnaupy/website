@@ -194,7 +194,7 @@ test('every study has its logo, and the last branch links to the paper', async (
 test('the icon of the tab and the image of a shared link are my photo', async ({ page, request }) => {
   await page.goto('/')
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/icon.png')
-  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/icon.png')
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/apple-touch-icon.png')
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/photo\.png$/)
-  for (const image of ['/icon.png', '/photo.png']) expect((await request.get(image)).headers()['content-type'], image).toBe('image/png')
+  for (const image of ['/icon.png', '/apple-touch-icon.png', '/photo.png']) expect((await request.get(image)).headers()['content-type'], image).toBe('image/png')
 })
