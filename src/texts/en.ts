@@ -2,7 +2,10 @@
 // so the type checker complains if a translation misses something.
 export const en = {
   language: 'English',
-  title: 'Arnau Pérez, AI and infrastructure',
+  // For search engines and the previews of shared links. The page does not show them.
+  locale: 'en_GB',
+  title: 'Arnau Pérez · Head of AI & Infrastructure at Eleva AI',
+  description: 'I build AI agents for shopping centres, airports and stadiums. See my projects, my CV and my published research.',
   intro: 'I lead AI and infrastructure at Eleva AI, where we build agents for physical places.',
   photo: 'Arnau Pérez',
   nav: { menu: 'Main menu', languages: 'Languages', mode: 'Switch between day and night', home: 'Home' },
@@ -101,6 +104,7 @@ export const en = {
 
   cv: {
     title: 'CV',
+    description: 'CV of Arnau Pérez: AI agents in production, from the models to the cloud. Eleva AI, Applus+ IDIADA, published research and a degree in physics.',
     download: 'Download as PDF',
     place: 'Barcelona',
     about: 'I design, build and run AI agents in production, from the models to the cloud under them. Before Eleva AI I led AI engineering at Applus+ IDIADA, where I also published research on document search. My background is in physics.',

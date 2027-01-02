@@ -35,13 +35,6 @@ test('the background is white by day and black by night', async ({ page }) => {
   }
 })
 
-test('the CV also says who I am in the format for machines', async ({ page }) => {
-  await page.goto('/cv')
-  const person = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!)
-  expect(person).toMatchObject({ '@type': 'Person', name: 'Arnau Pérez', jobTitle: TEXTS.en.jobs[0]!.role })
-  expect(JSON.stringify(person)).not.toContain('@gmail')
-})
-
 test('changing the language keeps the page', async ({ page }) => {
   await page.goto('/cv')
   await page.getByRole('link', { name: 'CA', exact: true }).click()

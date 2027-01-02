@@ -1,32 +1,14 @@
 // The CV: the whole story, as on LinkedIn, in plain HTML that people, search engines and AI tools can read.
 // scripts/make-pdfs.ts prints this page to make the PDFs.
 import { createFileRoute } from '@tanstack/react-router'
-import { headOf } from '../../head.ts'
-import { EMAIL, GITHUB, LINKEDIN, PAPER, PAPER_PDF, X } from '../../links.ts'
+import { headOf, personOf } from '../../head.ts'
+import { EMAIL, GITHUB, LINKEDIN, PAPER, PAPER_PDF } from '../../links.ts'
 import { Nav } from '../../nav.tsx'
 import { PAPER_JOB, SKILLS, STACKS } from '../../skills.ts'
 import { pdfOf } from '../../texts/index.ts'
 
 export const Route = createFileRoute('/{-$lang}/cv')({
-  head: ({ match: { context } }) => {
-    const { lang, texts } = context
-    const head = headOf(lang, '/cv', `${texts.cv.title} · Arnau Pérez`, texts.intro)
-    // The same facts in the format of schema.org, for search engines and AI tools
-    const person = {
-      '@context': 'https://schema.org',
-      '@type': 'Person',
-      name: 'Arnau Pérez',
-      description: texts.cv.about,
-      jobTitle: texts.jobs[0]!.role,
-      worksFor: { '@type': 'Organization', name: texts.jobs[0]!.company },
-      alumniOf: { '@type': 'CollegeOrUniversity', name: texts.studies[0]!.place },
-      address: { '@type': 'PostalAddress', addressLocality: texts.cv.place },
-      knowsLanguage: ['es', 'ca', 'en', 'fr'],
-      knowsAbout: SKILLS.flat(),
-      sameAs: [LINKEDIN, GITHUB, X],
-    }
-    return { ...head, scripts: [{ type: 'application/ld+json', children: JSON.stringify(person) }] }
-  },
+  head: ({ match: { context: { lang, texts } } }) => ({ ...headOf(lang, '/cv', `${texts.cv.title} · Arnau Pérez`, texts.cv.description), scripts: [personOf(lang)] }),
   component: Cv,
 })
 
