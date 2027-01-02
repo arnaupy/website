@@ -2,7 +2,7 @@
 // All the angles are in degrees.
 import catalogue from './stars.json' with { type: 'json' }
 
-export type Place = { city: string; latitude: number; longitude: number }
+export type Place = { latitude: number; longitude: number }
 
 /** A constellation as it is seen from the ground. */
 export type Figure = {

@@ -64,10 +64,12 @@ It works without any configuration, except the list of projects and the contact 
 | `src/texts/` | The words of the site, one file for each language |
 | `src/skills.ts`, `src/links.ts` | The tools in the CV, and the links and logos |
 | `src/routes/{-$lang}/` | The pages. `{-$lang}` is the optional language in the address |
-| `src/tree/` | The landscape and the tree, and how they grow |
+| `src/tree/` | The landscape, the tree and the squirrel, and how they move |
+| `src/tour.ts` | The page that goes down by itself |
 | `src/sky/` | The constellations over the city of each visitor, by night |
 | `src/server/` | The projects pinned on GitHub, the contact form, and where a visitor is |
 | `src/styles.css` | Sizes and colours, by day and by night |
+| `docs/adr/` | Why some things are the way they are |
 
 - **Add a language:** copy `src/texts/en.ts`, translate it, add it to `src/texts/index.ts` and run `npm run pdf`.
 - **Choose the projects:** pin them on the GitHub profile. The site follows within about an hour.

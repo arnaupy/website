@@ -9,7 +9,6 @@ export const ca: Texts = {
   write: 'Escriu-me',
   seeCv: 'Veure el meu CV',
   more: 'Més sobre mi',
-  sky: 'El cel d’aquesta nit a',
 
   experience: 'Experiència',
   jobs: [
@@ -17,7 +16,7 @@ export const ca: Texts = {
       when: 'Desembre de 2026 fins avui',
       role: 'Founding Head of AI & Infrastructure',
       company: 'Eleva AI',
-      summary: 'Dirigeixo la IA i el núvol que hi ha darrere dels nostres agents per a centres comercials, aeroports i estadis.',
+      summary: 'Dirigeixo la IA i la infraestructura dels nostres agents per a centres comercials, aeroports i estadis. També soc el responsable tècnic dels clients.',
       about: "Eleva AI crea el sistema operatiu d'agents per a espais físics: la capa d'IA que impulsa l'experiència del visitant, el màrqueting, les operacions i la gestió d'actius en centres comercials, espais de retail, aeroports i estadis.",
       lead: 'Dirigeixo la IA i la infraestructura, i soc el responsable tècnic dels nostres clients actuals.',
       did: [
@@ -33,7 +32,7 @@ export const ca: Texts = {
       when: 'De juliol a desembre de 2026',
       role: 'Founding AI Engineer',
       company: 'Eleva AI',
-      summary: 'Vaig construir la plataforma sobre la qual funciona tot.',
+      summary: 'Vaig construir la plataforma de tots els espais: el nucli, les eines amb què la gestionen els seus equips i l’assistent que fan servir milers de visitants cada dia.',
       about: '',
       lead: 'Vaig construir la plataforma sobre la qual funciona tot.',
       did: [
@@ -48,7 +47,7 @@ export const ca: Texts = {
       when: 'De maig de 2025 a juliol de 2026',
       role: 'Lead AI Engineer',
       company: 'Applus+ IDIADA',
-      summary: "Vaig liderar l'equip que va crear un assistent d'IA i una plataforma d'automatització.",
+      summary: 'Vaig liderar l’equip que va crear un assistent d’IA que respon en temps real i una plataforma que automatitza processos de negoci amb IA.',
       about: "Applus+ IDIADA és líder mundial en enginyeria, assajos i homologació per a la indústria de l'automòbil.",
       lead: "Vaig liderar l'equip que va crear un assistent d'IA i una plataforma d'automatització amb IA per a l'organització.",
       did: [
@@ -62,7 +61,7 @@ export const ca: Texts = {
       when: 'De març de 2024 a maig de 2025',
       role: 'AI Engineer',
       company: 'Applus+ IDIADA',
-      summary: 'Vaig crear un cercador de documents amb models de llenguatge i en vaig publicar un article.',
+      summary: 'Vaig crear sistemes que llegeixen i cerquen en grans conjunts de documents amb models de llenguatge, i vaig publicar un article sobre com dividir-los segons la seva estructura.',
       about: '',
       lead: 'Vaig crear sistemes de processament i cerca de documents amb models de llenguatge.',
       did: [

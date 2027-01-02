@@ -23,7 +23,14 @@ function tour(event: MouseEvent) {
   const keyboard = event.detail === 0
   if (keyboard || event.ctrlKey || event.metaKey || event.shiftKey || matchMedia('(prefers-reduced-motion: reduce)').matches) return
   event.preventDefault()
-  startTour(document.querySelector<HTMLElement>('#projects')!.offsetTop - 60)
+  const top = (id: string) => document.querySelector<HTMLElement>(id)!.getBoundingClientRect().top + scrollY
+  startTour({
+    projects: top('#projects') - 60,
+    // The last job is whole when it is about 480 pixels over the bottom of the screen
+    landscape: top('#experience li:last-child') + 480 - innerHeight,
+    // It begins to grow at the bottom of the screen
+    lastRoot: top('#contact') - 130 - innerHeight,
+  })
 }
 
 function Home() {
@@ -35,8 +42,9 @@ function Home() {
   return (
     <div className="home" ref={page}>
       <svg id="land" aria-hidden="true" />
-      <svg id="stars" data-title={texts.sky} aria-hidden="true" />
+      <svg id="stars" aria-hidden="true" />
       <svg id="wood" aria-hidden="true" />
+      <svg id="squirrel" aria-hidden="true" />
       <main>
         <Nav lang={lang} page="" />
         {/* The first screen. It stays in place and fades out while the tree comes up (growth.ts). */}

@@ -9,7 +9,6 @@ export const es: Texts = {
   write: 'Escríbeme',
   seeCv: 'Ver mi CV',
   more: 'Más sobre mí',
-  sky: 'El cielo de esta noche en',
 
   experience: 'Experiencia',
   jobs: [
@@ -17,7 +16,7 @@ export const es: Texts = {
       when: 'Diciembre de 2026 hasta hoy',
       role: 'Founding Head of AI & Infrastructure',
       company: 'Eleva AI',
-      summary: 'Dirijo la IA y la nube que hay detrás de nuestros agentes para centros comerciales, aeropuertos y estadios.',
+      summary: 'Dirijo la IA y la infraestructura de nuestros agentes para centros comerciales, aeropuertos y estadios. También soy el responsable técnico de los clientes.',
       about: 'Eleva AI crea el sistema operativo de agentes para espacios físicos: la capa de IA que impulsa la experiencia del visitante, el marketing, las operaciones y la gestión de activos en centros comerciales, espacios de retail, aeropuertos y estadios.',
       lead: 'Dirijo la IA y la infraestructura, y soy el responsable técnico de nuestros clientes actuales.',
       did: [
@@ -33,7 +32,7 @@ export const es: Texts = {
       when: 'De julio a diciembre de 2026',
       role: 'Founding AI Engineer',
       company: 'Eleva AI',
-      summary: 'Construí la plataforma sobre la que funciona todo.',
+      summary: 'Construí la plataforma de todos los espacios: su núcleo, las herramientas con las que la gestionan sus equipos y el asistente que usan miles de visitantes cada día.',
       about: '',
       lead: 'Construí la plataforma sobre la que funciona todo.',
       did: [
@@ -48,7 +47,7 @@ export const es: Texts = {
       when: 'De mayo de 2025 a julio de 2026',
       role: 'Lead AI Engineer',
       company: 'Applus+ IDIADA',
-      summary: 'Lideré el equipo que creó un asistente de IA y una plataforma de automatización.',
+      summary: 'Lideré el equipo que creó un asistente de IA que responde en tiempo real y una plataforma que automatiza procesos de negocio con IA.',
       about: 'Applus+ IDIADA es líder mundial en ingeniería, ensayos y homologación para la industria del automóvil.',
       lead: 'Lideré el equipo que creó un asistente de IA y una plataforma de automatización con IA para la organización.',
       did: [
@@ -62,7 +61,7 @@ export const es: Texts = {
       when: 'De marzo de 2024 a mayo de 2025',
       role: 'AI Engineer',
       company: 'Applus+ IDIADA',
-      summary: 'Creé un buscador de documentos con modelos de lenguaje y publiqué un artículo sobre ello.',
+      summary: 'Creé sistemas que leen y buscan en grandes conjuntos de documentos con modelos de lenguaje, y publiqué un artículo sobre cómo dividirlos según su estructura.',
       about: '',
       lead: 'Creé sistemas de procesamiento y búsqueda de documentos con modelos de lenguaje.',
       did: [
