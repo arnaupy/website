@@ -162,7 +162,8 @@ export function drawLand(width: number, height: number, ground: number, deep: nu
         trees += pine(x, heightAt(points, x) + 4, h, random)
       }
     const misty = ridges ? ([0.62, 0.15] as const) : ([0.5, 0.05] as const)
-    svg += `<path d="${shape}" fill="${mist ? colors(`mountain${i}`, color, 0, mist, misty) : `var(--land${color})`}"/><path d="${trees}" fill="var(--land${color})"/>`
+    // The pines go behind their hill, so nobody sees where their feet are
+    svg += `<path d="${trees}" fill="var(--land${color})"/><path d="${shape}" fill="${mist ? colors(`mountain${i}`, color, 0, mist, misty) : `var(--land${color})`}"/>`
     if (ridges) {
       defs += `<clipPath id="inside${i}"><path d="${shape}"/></clipPath>`
       const shade = ridges.map((ridge) => {

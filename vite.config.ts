@@ -12,6 +12,18 @@ import { LANGUAGES, pathOf } from './src/texts/index.ts'
 const hourly = { isr: { expiration: 3600, allowQuery: [], exposeErrBody: true } }
 const pages = LANGUAGES.flatMap((lang) => [pathOf(lang), pathOf(lang, '/cv')])
 
+// Instructions for the browser: no other site can show this one inside its own pages, where it could trick people,
+// and nothing here needs the camera, the microphone or the exact place.
+const safe = {
+  headers: {
+    'Content-Security-Policy': "frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'",
+    'X-Frame-Options': 'DENY',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  },
+}
+
 // Vercel says the public address of the site when it builds
 const host = process.env.VERCEL_PROJECT_PRODUCTION_URL
 
@@ -21,5 +33,5 @@ if (existsSync('.env')) process.loadEnvFile('.env')
 export default defineConfig({
   define: { __SITE_URL__: JSON.stringify(host ? `https://${host}` : 'http://localhost:3000'), __ON_VERCEL__: JSON.stringify(Boolean(process.env.VERCEL)) },
   // Nitro makes the server: for Vercel when it builds there, and for Node.js anywhere else
-  plugins: [tanstackStart(), nitro({ routeRules: Object.fromEntries(pages.map((page) => [page, hourly])) }), react()],
+  plugins: [tanstackStart(), nitro({ routeRules: { '/**': safe, ...Object.fromEntries(pages.map((page) => [page, hourly])) } }), react()],
 })

@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
 import { figuresOver, nextNight, sunHeight } from '../src/sky/sky.ts'
 
-const BARCELONA = { city: 'Barcelona', latitude: 41.4, longitude: 2.2 }
-const SYDNEY = { city: 'Sydney', latitude: -33.9, longitude: 151.2 }
+const BARCELONA = { latitude: 41.4, longitude: 2.2 }
+const SYDNEY = { latitude: -33.9, longitude: 151.2 }
 const names = (place: typeof SYDNEY, when: string) => figuresOver(place, nextNight(place, new Date(when))).map((figure) => figure.name)
 
 test('the constellations are the ones of the place and the season', () => {
@@ -31,17 +31,18 @@ test('by day it waits for the night, also where the night never comes', () => {
   expect(sunHeight(BARCELONA, nextNight(BARCELONA, noon))).toBeLessThan(-12)
   const night = new Date('2027-06-20T23:30Z')
   expect(nextNight(BARCELONA, night)).toEqual(night)
-  const tromso = { city: 'Tromsø', latitude: 69.6, longitude: 18.9 }
+  const tromso = { latitude: 69.6, longitude: 18.9 }
   expect(sunHeight(tromso, nextNight(tromso, noon))).toBeCloseTo(3, 0)
 })
 
-test('the server reads the place that Vercel sends, and nobody keeps a copy', async ({ request }) => {
-  const ask = (city: string, latitude: string, longitude: string) => request.get('/api/place', { headers: { 'x-vercel-ip-city': city, 'x-vercel-ip-latitude': latitude, 'x-vercel-ip-longitude': longitude } })
-  const answer = await ask('S%C3%A3o%20Paulo', '-23.5', '-46.6')
+test('the server reads the place that Vercel sends, never an exact one, and nobody keeps a copy', async ({ request }) => {
+  const ask = (latitude: string, longitude: string) => request.get('/api/place', { headers: { 'x-vercel-ip-latitude': latitude, 'x-vercel-ip-longitude': longitude } })
+  const answer = await ask('-23.5475', '-46.6361')
   expect(answer.headers()['cache-control']).toContain('no-store')
-  expect(await answer.json()).toEqual({ city: 'São Paulo', latitude: -23.5, longitude: -46.6 })
-  expect(await (await ask('%E0%A4%A', '1', '1')).json()).toMatchObject({ city: 'Barcelona' })
-  expect(await (await request.get('/api/place')).json()).toMatchObject({ city: 'Barcelona' })
+  expect(await answer.json()).toEqual({ latitude: -24, longitude: -47 })
+  const barcelona = { latitude: 41, longitude: 2 }
+  expect(await (await ask('somewhere', '1')).json()).toEqual(barcelona)
+  expect(await (await request.get('/api/place')).json()).toEqual(barcelona)
 })
 
 test('the page draws the sky of the visitor, and it touches no text', async ({ page }) => {
