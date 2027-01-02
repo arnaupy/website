@@ -190,3 +190,11 @@ test('every study has its logo, and the last branch links to the paper', async (
   for (const logo of await logos.all()) expect(await logo.evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalWidth))).toBe(144)
   await expect(page.locator('#experience li').last().getByRole('link')).toHaveAttribute('href', PAPER)
 })
+
+test('the icon of the tab and the image of a shared link are my photo', async ({ page, request }) => {
+  await page.goto('/')
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/icon.png')
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', '/icon.png')
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/photo\.png$/)
+  for (const image of ['/icon.png', '/photo.png']) expect((await request.get(image)).headers()['content-type'], image).toBe('image/png')
+})

@@ -2,7 +2,9 @@ import type { Texts } from './en.ts'
 
 export const ca: Texts = {
   language: 'Català',
-  title: 'Arnau Pérez, IA i infraestructura',
+  locale: 'ca_ES',
+  title: 'Arnau Pérez · Head of AI & Infrastructure a Eleva AI',
+  description: "Creo agents d'IA per a centres comercials, aeroports i estadis. Mira els meus projectes, el meu CV i la meva recerca publicada.",
   intro: 'Dirigeixo la IA i la infraestructura a Eleva AI, on creem agents per a espais físics.',
   photo: 'Arnau Pérez',
   nav: { menu: 'Menú principal', languages: 'Idiomes', mode: 'Canviar entre dia i nit', home: 'Inici' },
@@ -99,6 +101,7 @@ export const ca: Texts = {
 
   cv: {
     title: 'CV',
+    description: "CV d'Arnau Pérez: agents d'IA en producció, des dels models fins al núvol. Eleva AI, Applus+ IDIADA, recerca publicada i grau en Física.",
     download: 'Descarregar en PDF',
     place: 'Barcelona',
     about: "Dissenyo, construeixo i opero agents d'IA en producció, des dels models fins al núvol sobre el qual funcionen. Abans d'Eleva AI vaig liderar l'enginyeria d'IA a Applus+ IDIADA, on també vaig publicar una recerca sobre cerca de documents. La meva formació és en física.",

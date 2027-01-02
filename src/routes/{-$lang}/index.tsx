@@ -2,7 +2,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { type CSSProperties, type MouseEvent, useEffect, useRef } from 'react'
 import { ContactForm } from '../../contact-form.tsx'
-import { headOf } from '../../head.ts'
+import { headOf, personOf } from '../../head.ts'
 import { EMAIL, GITHUB, PAPER, STUDY_LOGOS } from '../../links.ts'
 import { Nav } from '../../nav.tsx'
 import { getProjects } from '../../server/projects.ts'
@@ -14,7 +14,7 @@ import { growTree } from '../../tree/growth.ts'
 
 export const Route = createFileRoute('/{-$lang}/')({
   loader: () => getProjects(),
-  head: ({ match: { context } }) => headOf(context.lang, '', context.texts.title, context.texts.intro),
+  head: ({ match: { context: { lang, texts } } }) => ({ ...headOf(lang, '', texts.title, texts.description), scripts: [personOf(lang)] }),
   component: Home,
 })
 

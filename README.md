@@ -1,6 +1,6 @@
 # Website
 
-My personal home page, which also works as my CV: **[arnauperez.vercel.app](https://arnauperez.vercel.app)**
+My personal home page, which also works as my CV: **[arnauprz.com](https://arnauprz.com)**
 
 [![Checks](https://img.shields.io/github/actions/workflow/status/arnaupy/website/ci.yml?branch=main&label=checks&labelColor=1a4447&color=38785c)](https://github.com/arnaupy/website/actions/workflows/ci.yml)
 [![TypeScript](https://img.shields.io/badge/TypeScript-1a4447?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -12,7 +12,7 @@ My personal home page, which also works as my CV: **[arnauperez.vercel.app](http
 [![Biome](https://img.shields.io/badge/Biome-1a4447?logo=biome&logoColor=white)](https://biomejs.dev)
 [![Playwright](https://img.shields.io/badge/Playwright-1a4447)](https://playwright.dev)
 
-<a href="https://arnauperez.vercel.app">
+<a href="https://arnauprz.com">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-night.webp">
     <img src="docs/screenshot-day.webp" alt="Four moments of the page: my name and photo, my projects as new shoots above a tree, a job on a branch, and my studies in the roots beside the contact form">
@@ -26,7 +26,7 @@ My story is a tree that grows as you scroll down, and folds back as you scroll u
 - **Roots:** my studies.
 - **Under the ground:** a form to write to me.
 
-It is white by day and starry by night, in English, Spanish and Catalan. The [CV](https://arnauperez.vercel.app/cv) has its own page, and a PDF in each language. Everything can be read without animation, with the keyboard and with a screen reader.
+It is white by day and starry by night, in English, Spanish and Catalan. The [CV](https://arnauprz.com/cv) has its own page, and a PDF in each language. Everything can be read without animation, with the keyboard and with a screen reader.
 
 ## How it is made
 
