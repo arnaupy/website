@@ -95,6 +95,7 @@ export const en = {
     sending: 'Sending',
     sent: 'Thank you. Your message has been sent.',
     failed: 'The message could not be sent. Please write to me by email.',
+    limited: 'You have sent several messages in a short time. Please try again in 10 minutes, or write to me by email.',
     privacy: 'I only use your email to answer you. This site does not store your message.',
   },
 

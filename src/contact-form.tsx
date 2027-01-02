@@ -5,7 +5,7 @@ import type { Texts } from './texts/index.ts'
 
 export function ContactForm({ texts }: { texts: Texts['contact'] }) {
   // "loading" until React is ready, because the button does nothing before
-  const [state, setState] = useState<'loading' | 'ready' | 'sending' | 'sent' | 'failed'>('loading')
+  const [state, setState] = useState<'loading' | 'ready' | 'sending' | 'sent' | 'failed' | 'limited'>('loading')
   const opened = useRef(0)
   const answer = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -19,7 +19,8 @@ export function ContactForm({ texts }: { texts: Texts['contact'] }) {
     setState('sending')
     const body: ContactMessage = { ...fields, seconds: (Date.now() - opened.current) / 1000 }
     const response = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null)
-    setState(response?.ok ? 'sent' : 'failed')
+    // 429 comes from the Vercel firewall: see docs/adr/0001
+    setState(response?.ok ? 'sent' : response?.status === 429 ? 'limited' : 'failed')
     // The button that had the focus is gone
     if (response?.ok) answer.current?.focus()
   }
@@ -51,9 +52,9 @@ export function ContactForm({ texts }: { texts: Texts['contact'] }) {
             {texts.sent}
           </>
         )}
-        {state === 'failed' && (
+        {(state === 'failed' || state === 'limited') && (
           <>
-            {texts.failed} <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+            {texts[state]} <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
           </>
         )}
       </div>

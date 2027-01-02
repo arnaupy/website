@@ -14,6 +14,6 @@ The rule is not in this repository: nothing in the code shows that it exists. To
 
 - People who share an IP address, as in an office, share the limit.
 - Vercel counts in each of its regions separately, so the limit is not exact.
-- The form says that the message could not be sent, but not that it is because of the limit. The text stays in the form.
+- The form shows its own text for the status 429, which says to try again in 10 minutes. If the limit changes, change that text too. What the visitor wrote stays in the form.
 - It does not stop somebody who uses many addresses. When the newsletter brings a database, add a maximum for each day there.
 - The free plan has no more rules of this kind: another form will need its limit in the code.

@@ -203,7 +203,7 @@ input:focus-visible, textarea:focus-visible { outline: none; border-color: var(-
 .last p { max-width: 24em; color: var(--soft); font-size: 14px; text-wrap: pretty; }
 .last .button { flex: none; min-width: 124px; }
 .answer { outline: none; }
-.failed .answer { margin-top: 18px; padding-left: 14px; border-left: 3px solid currentColor; color: #ffb9aa; font-weight: 500; overflow-wrap: anywhere; }
+:is(.failed, .limited) .answer { margin-top: 18px; padding-left: 14px; border-left: 3px solid currentColor; color: #ffb9aa; font-weight: 500; overflow-wrap: anywhere; }
 .sent .fields, .sent .last { visibility: hidden; }
 .sent .answer { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px; font: 26px/1.25 var(--serif); text-align: center; text-wrap: balance; }
 .sent .answer svg { transform-origin: 50% 100%; animation: sprout 0.7s ease-out backwards; }

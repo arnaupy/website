@@ -30,6 +30,15 @@ test('if it cannot be sent, the page says so and keeps the message', async ({ pa
   await expect(page.getByLabel(texts.message)).toHaveValue('Hello\nfrom a test')
 })
 
+test('if the limit stops it, the page says to wait and keeps the message', async ({ page }) => {
+  // The limit is in the Vercel firewall, so here the answer is a fake one
+  await page.route('**/api/contact', (route) => route.fulfill({ status: 429 }))
+  await write(page, 'limited@example.com')
+  await expect(page.getByText(texts.limited)).toBeVisible()
+  await expect(page.getByText(texts.failed)).toBeHidden()
+  await expect(page.getByLabel(texts.message)).toHaveValue('Hello\nfrom a test')
+})
+
 test('spam, wrong data and other sites are not sent', async ({ page }, { project, repeatEachIndex }) => {
   const email = `robot-${project.name}-${repeatEachIndex}@example.com`
   const post = async (data: object, origin = APP) => (await page.request.post('/api/contact', { headers: { origin }, data: { email, message: 'Buy', website: '', seconds: 30, ...data } })).status()
