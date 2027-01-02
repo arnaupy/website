@@ -42,7 +42,6 @@ function Home() {
   return (
     <div className="home" ref={page}>
       <svg id="land" aria-hidden="true" />
-      <div className="grain" />
       <svg id="stars" aria-hidden="true" />
       <svg id="wood" aria-hidden="true" />
       <svg id="squirrel" aria-hidden="true" />
